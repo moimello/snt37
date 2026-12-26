@@ -1,0 +1,64 @@
+# O segundo nucleo e um ajuste, desligado de fabrica, que vale ao religar; perdido ou recusado, o som segue com um
+wait 600
+expect dois 0
+expect nucleos 1
+tap LFO
+tap SAVE
+turn K3 6 20
+turn K4 1 20
+wait 20
+expect dois 1
+expect nucleos 1
+wait 14000
+reboot
+wait 600
+expect dois 1
+expect nucleos 2
+expect timbre4 6
+keybed 0 down
+keybed 4 down
+keybed 7 down
+wait 400
+peakreset
+wait 400
+expect peak_db_min -40
+expect peak_db_max -0.05
+keybed 0 up
+keybed 4 up
+keybed 7 up
+# perdido no meio de um acorde
+keybed 12 down
+wait 300
+cpu2 lost
+peakreset
+wait 300
+expect nucleos 1
+expect peak_db_min -40
+expect peak_db_max -0.05
+expect presas 1
+keybed 12 up
+wait 10
+expect presas 0
+# nao respondeu ao ligar
+cpu2 off
+reboot
+wait 600
+expect nucleos 1
+keybed 0 down
+keybed 4 down
+keybed 7 down
+wait 400
+peakreset
+wait 400
+expect peak_db_min -40
+expect peak_db_max -0.05
+keybed 0 up
+keybed 4 up
+keybed 7 up
+tap SAVE
+turn K3 6 20
+wait 60
+shot dois_falhou.png
+turn K4 -1 20
+wait 10
+expect dois 0

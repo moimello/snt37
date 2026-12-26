@@ -1,0 +1,8 @@
+app/build/
+app/som
+app/web/
+testes/saida/
+site/publicar/
+__pycache__/
+*.pyc
+site/instalar-snt37.html

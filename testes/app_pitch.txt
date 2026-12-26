@@ -1,0 +1,43 @@
+# A roda pela cadeia inteira, com leituras do conversor (o algoritmo em detalhe: testes/app_roda.c)
+wheelraw 535
+wait 1500
+expect bend 0
+keybed 12 down
+wait 100
+# nota antes da roda
+wheelraw 640
+wait 200
+expect bend >115
+wheelraw 535
+wait 200
+expect bend 0
+# troca de timbre, camada, cena e panico no meio do movimento: a roda continua valendo
+wheelraw 445
+wait 200
+expect bend <-115
+tappad 3
+wait 50
+expect bend <-115
+tappad 12
+tap ENV
+wait 50
+expect bend <-115
+tap REC
+wait 200
+expect bend <-115
+# nota depois da roda
+keybed 14 down
+wait 50
+expect bend <-115
+wheelraw 535
+wait 300
+expect bend 0
+keybed 12 up
+keybed 14 up
+# a mola parou 15 abaixo
+wheelraw 520
+wait 1000
+expect bend 0
+wheelraw 640
+wait 200
+expect bend >115

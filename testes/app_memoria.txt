@@ -1,0 +1,42 @@
+# Memoria estragada, vazia ou de outra versao: o aparelho liga com a fabrica, nunca com lixo
+grava_objeto 0 lixo
+grava_objeto 2 lixo
+grava_objeto 3 lixo
+grava_objeto 4 lixo
+reboot
+wait 600
+expect cena 0
+expect timbre1 0
+expect timbre2 -1
+tap SEQ
+expect timbre1 7
+# campos fora da faixa (feitos por app_testes.py): so eles voltam a fabrica
+grava_objeto 3 testes/saida/estado_ruim.bin
+grava_objeto 4 testes/saida/cenas_ruins.bin
+reboot
+wait 600
+expect tom 3
+expect grave 0
+expect cena 2
+expect timbre1 0
+tap ARP
+expect timbre1 0
+tap LFO
+expect timbre1 2
+expect volume1 50
+tap SEL
+expect timbre2 2
+# uma versao antiga, com menos cenas guardadas: as que faltam sao as de fabrica
+grava_objeto 4 testes/saida/cenas_curtas.bin
+reboot
+wait 600
+tap ARP
+expect timbre1 4
+tap SEQ
+expect timbre1 7
+# uma versao futura, com campos a mais
+grava_objeto 4 testes/saida/cenas_longas.bin
+reboot
+wait 600
+tap SEQ
+expect timbre1 5

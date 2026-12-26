@@ -1,0 +1,147 @@
+# O teclado USB: espera o computador, procura, canais, cabo solto, 2 minutos, volta ao computador
+wait 600
+expect porta 1
+wait 4000
+expect porta 2
+usbkbd other
+wait 3000
+expect porta 2
+usbkbd on YPT-380
+wait 500
+expect porta 3
+# canal 1 toca
+midi 90 3C 64
+wait 10
+expect presas_usb 1
+# a voz dupla (canal 2) manda a mesma tecla: soa uma vez so, e a soltura do canal 2 nao cala o 1
+midi 91 3C 60
+wait 10
+expect tocadas 1
+midi 81 3C 00
+wait 10
+expect presas_usb 1
+# a mao esquerda (canal 3) toca, solta tudo no canal dela, e o canal 1 continua
+midi 92 30 60
+midi B2 7B 00
+wait 10
+expect presas_usb 1
+midi 80 3C 00
+wait 10
+expect presas_usb 0
+# acompanhamento e bateria
+midi 99 24 7F
+midi 9A 28 60
+midi 9F 40 60
+wait 10
+expect tocadas 2
+expect presas_usb 0
+# a mesma nota nas duas origens nao se corta
+keybed 12 down
+midi 90 3C 64
+wait 10
+expect presas 2
+midi 90 3C 00
+wait 10
+expect presas 1
+keybed 12 up
+wait 10
+expect presas 0
+# pedal por canal, e o cabo sai com nota e pedal embaixo
+midi B0 40 7F
+midi 90 40 70
+midi 90 43 70
+wait 10
+expect presas_usb 2
+usbkbd off
+wait 200
+expect presas_usb 0
+expect porta 2
+wait 15000
+expect vozes 0
+# volta sozinho dentro dos 2 min
+usbkbd on YPT-380
+wait 500
+expect porta 3
+# outro canal: so no 5
+midi 94 3C 64
+wait 10
+expect presas_usb 1
+midi 84 3C 00
+usbkbd off
+wait 200
+usbkbd on OUTRO
+wait 500
+# so no canal 12: as primeiras notas decidem, depois toca
+midi 9B 3C 64
+midi 8B 3C 00
+wait 600
+midi 9B 3E 64
+midi 8B 3E 00
+wait 600
+midi 9B 40 64
+midi 8B 40 00
+wait 600
+midi 9B 41 64
+wait 10
+expect presas_usb 1
+# apareceu a mao direita no canal 1: o canal 12 era acompanhamento, e a nota dele sai
+midi 90 48 64
+wait 10
+expect presas_usb 1
+midi 9B 43 64
+wait 10
+expect presas_usb 1
+midi 80 48 00
+wait 10
+expect presas_usb 0
+# um ritmo tocando sozinho (Start) nunca e adotado
+usbkbd off
+wait 200
+usbkbd on YPT-380
+wait 500
+midi FA
+midi 9A 24 64
+wait 900
+midi 9A 26 64
+wait 900
+midi 9A 28 64
+wait 900
+midi 9A 2A 64
+wait 10
+expect presas_usb 0
+# 2 minutos sem teclado: a porta volta ao computador
+usbkbd off
+wait 119000
+expect porta 2
+wait 1800
+expect porta 0
+# GLOBE: abre a tela, procura, desiste
+tap GLO
+expect tela 3
+tap GLO
+wait 10
+expect porta 2
+tap GLO
+wait 10
+expect porta 0
+# com o teclado ligado, um toque nao solta: precisa segurar 2 s
+tap GLO
+usbkbd on YPT-380
+wait 500
+expect porta 3
+tap GLO
+wait 100
+expect porta 3
+midi 90 3C 64
+wait 10
+press GLO
+wait 2100
+release GLO
+wait 50
+expect porta 0
+expect presas_usb 0
+# ligado com um computador na ponta: fica com ele
+pc on
+reboot
+wait 6000
+expect porta 0

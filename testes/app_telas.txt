@@ -1,0 +1,142 @@
+wait 100
+shot 01_abertura_e_tocar.png
+wait 500
+shot 02_tocar.png
+tap ENV
+wait 100
+shot 03_tocar_camada.png
+tap OCT+
+pad 13 down
+wait 60
+tap OCT-
+pad 13 up
+tap RIGHT
+tap RIGHT
+pedal 60
+wait 2500
+shot 04_tocar_oitavas_tom_pedal.png
+pedal 985
+fader 0 20
+wait 40
+fader 0 60
+wait 100
+shot 05_fader_fora_do_lugar.png
+fader 0 110
+wait 100
+shot 06_volume.png
+turn K1 5 20
+wait 100
+shot 07_brilho.png
+turn ALGO -4 20
+wait 100
+shot 08_equalizador.png
+tap OCT+
+wait 100
+shot 09_oitava.png
+press PLAY
+release PLAY
+press SEQ
+wait 1200
+shot 10_gravar_contagem.png
+wait 2000
+shot 11_gravada.png
+release SEQ
+wait 2200
+shot 12_tocar_cena_8.png
+tap PLAY
+wait 60
+shot 13_cenas.png
+tap SAVE
+wait 60
+shot 14_ajustes_1.png
+turn K3 7 20
+wait 60
+shot 15_ajustes_2.png
+tap SAVE
+wait 60
+shot 16_sobre.png
+audio 104 2 17 2
+tap SAVE
+wait 60
+shot 16b_diagnostico.png
+audio 61 1 0 4
+wait 400
+shot 16c_diagnostico_espera.png
+press SAVE
+wait 2100
+release SAVE
+wait 100
+expect tela 5
+tap GLO
+wait 60
+shot 17_usb_procurando.png
+usbkbd other
+wait 800
+shot 18_usb_sem_midi.png
+usbkbd on Digital_Keyboard
+wait 3000
+shot 19_usb_ligado.png
+usbkbd off
+wait 100
+shot 20_usb_saiu.png
+wait 121000
+shot 21_usb_desistiu.png
+pc on
+wait 700
+shot 22_usb_computador.png
+tap REC
+wait 60
+shot 23_panico.png
+wait 2500
+tap PLAY
+tappad 1
+wait 100
+shot 24_tocar_nome_longo.png
+# as camadas: uma, duas, tres, quatro, com buraco, e o banco de reverb
+tap ARP
+wait 100
+shot 30_uma.png
+tappad 13
+wait 100
+shot 31_duas.png
+tappad 12
+wait 100
+shot 32_tres.png
+tappad 14
+wait 100
+shot 33_quatro.png
+tap OCT+
+pad 12 down
+wait 60
+tap OCT-
+pad 12 up
+wait 1600
+shot 34_quatro_oitavas.png
+tappad 11
+wait 60
+shot 35_cheio.png
+wait 2200
+tap FADER_BANK
+wait 60
+shot 36_banco.png
+wait 1600
+shot 37_banco_reverb.png
+fader 1 0
+wait 40
+fader 1 90
+wait 80
+shot 38_reverb_da_camada.png
+tap FADER_BANK
+wait 1600
+tappad 13
+wait 100
+shot 39_buraco.png
+tap LFO
+tap PLAY
+wait 60
+shot 40_cenas_fabrica.png
+tap PLAY
+wait 60
+tappad 9
+wait 80
+shot 41_nomes_longos.png

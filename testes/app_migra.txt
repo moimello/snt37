@@ -1,0 +1,61 @@
+# As cenas e o estado gravados pela 0.1 e pela 0.2 (testes/dados, tirados do simulador de cada versao)
+grava_objeto 0 testes/dados/estado_VV.bin
+grava_objeto 2 testes/dados/cenas_VV.bin
+reboot
+wait 600
+# o som em que estava: metais e pad, tom +2, grave +4
+expect timbre1 3
+expect timbre2 5
+expect timbre3 -1
+expect timbre4 -1
+expect volume1 106
+expect volume2 70
+expect tom 2
+expect grave 4
+expect cena 3
+# a cena 2 gravada: sino e orgao, com oitavas, volume e brilho mexidos
+tap LFO
+wait 10
+expect timbre1 6
+expect timbre2 2
+expect timbre3 -1
+expect timbre4 -1
+expect oitava1 -1
+expect oitava2 1
+expect volume1 110
+expect brilho1 84
+expect brilho2 52
+expect mudada 0
+# a cena 7 gravada: solo e nada mais
+tap FX
+wait 10
+expect timbre1 7
+expect timbre2 -1
+expect timbre3 -1
+# as que ele nunca gravou sao as novas de fabrica
+tap SEL
+wait 10
+expect timbre1 0
+expect timbre2 2
+expect timbre3 4
+# vai para a memoria nova no silencio, e fica
+wait 14000
+expect store_writes >1
+tap LFO
+tappad 13
+wait 20
+press LFO
+wait 3200
+release LFO
+wait 14000
+reboot
+wait 600
+tap LFO
+wait 10
+expect timbre1 6
+expect timbre2 2
+expect timbre3 5
+expect volume1 110
+# o que a versao antiga gravou continua la, para quem voltar a ela
+le_objeto 0 testes/saida/volta_estado.bin
+le_objeto 2 testes/saida/volta_cenas.bin

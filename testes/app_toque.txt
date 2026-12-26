@@ -1,0 +1,224 @@
+# Tocar: notas, pedal, camada, oitava, tom, panico; nada fica preso
+wait 600
+expect tela 0
+expect timbre1 0
+expect timbre2 -1
+# tecla rapida e acorde
+tapbed 12
+wait 20
+expect tocadas 1
+expect presas 0
+keybed 0 down
+keybed 4 down
+keybed 36 down
+wait 20
+expect presas 3
+# trocar de timbre com teclas presas: as notas seguem, e a soltura acha todas
+pad 5 down
+wait 10
+expect timbre1 5
+expect presas 3
+pad 5 up
+# ate tres camadas extras; cada pad de baixo liga e desliga o seu timbre
+tappad 12
+wait 10
+expect timbre2 4
+tappad 13
+wait 10
+expect timbre2 4
+expect timbre3 5
+tappad 14
+wait 10
+expect timbre4 6
+expect presas 3
+# a quarta extra: aviso, e nada muda
+tappad 15
+wait 10
+expect aviso 1
+expect timbre2 4
+expect timbre3 5
+expect timbre4 6
+# tirar a do meio nao move as outras; a proxima entra na vaga
+tappad 13
+wait 10
+expect timbre3 -1
+expect timbre4 6
+tappad 10
+wait 10
+expect timbre3 2
+# a de dentro sai so ao soltar o pad
+pad 10 down
+wait 100
+expect timbre3 2
+pad 10 up
+wait 10
+expect timbre3 -1
+# segurar o pad e OCTAVE: a oitava da camada, sem desliga-la
+pad 12 down
+wait 60
+tap OCT-
+wait 10
+expect oitava2 -1
+expect oitava1 0
+wait 3000
+pad 12 up
+wait 10
+expect timbre2 4
+expect oitava2 -1
+# ligando a camada e ja mudando a oitava, sem soltar
+pad 8 down
+wait 60
+tap OCT+
+pad 8 up
+wait 10
+expect timbre3 0
+expect oitava3 1
+tappad 8
+wait 10
+expect timbre3 -1
+tappad 8
+wait 10
+expect timbre3 0
+expect oitava3 0
+tappad 8
+tappad 14
+# OCTAVE sozinho: a principal
+tap OCT+
+wait 10
+expect oitava1 1
+expect oitava2 -1
+tap RIGHT
+tap RIGHT
+wait 10
+expect tom 2
+keybed 0 up
+keybed 4 up
+keybed 36 up
+wait 20
+expect presas 0
+press LEFT
+press RIGHT
+release RIGHT
+release LEFT
+wait 10
+expect tom 0
+# OCT- e OCT+ juntos (modo de atualizacao da base) nao mexem na oitava
+press OCT-
+press OCT+
+wait 100
+release OCT-
+release OCT+
+wait 10
+expect oitava1 1
+# o mesmo com um pad de camada seguro: nada sai do lugar
+pad 12 down
+wait 60
+press OCT-
+press OCT+
+wait 100
+release OCT-
+release OCT+
+pad 12 up
+wait 10
+expect timbre2 4
+expect oitava2 -1
+expect oitava1 1
+wait 12000
+expect vozes 0
+# pedal local: repouso alto (nada ligado); segurado, a nota soa depois de solta
+tapbed 20
+pedal 60
+wait 20
+expect pedal 1
+tapbed 24
+wait 40
+expect presas 0
+expect vozes >0
+pedal 985
+wait 20
+expect pedal 0
+wait 12000
+expect vozes 0
+# panico com teclas e pedal embaixo
+keybed 7 down
+pedal 60
+wait 100
+expect vozes >0
+tap REC
+wait 200
+expect presas 0
+expect vozes 0
+keybed 7 up
+pedal 985
+wait 50
+expect presas 0
+# volumes: os knobs nao pulam; o fader so assume ao cruzar o valor
+expect volume1 110
+fader 0 20
+wait 40
+fader 0 60
+wait 40
+expect volume1 110
+fader 0 112
+wait 40
+expect volume1 112
+fader 0 90
+wait 40
+expect volume1 90
+turn K1 4 20
+wait 20
+expect brilho1 80
+turn SELECT -3 20
+wait 20
+expect grave -3
+# os quatro faders: volume; FADER BANK: reverb, sem pular
+tappad 13
+wait 20
+expect timbre3 5
+fader 2 10
+wait 40
+fader 2 70
+wait 40
+expect volume3 70
+tap FADER_BANK
+wait 20
+expect banco 1
+expect smk_leds 2
+expect reverb3 58
+fader 2 100
+wait 40
+expect reverb3 58
+expect volume3 70
+fader 2 50
+wait 40
+expect reverb3 50
+tap FADER_BANK
+wait 20
+expect banco 0
+fader 2 52
+wait 40
+expect volume3 70
+fader 2 80
+wait 40
+expect volume3 80
+# K1 a K4: brilho de cada camada; nos Ajustes, K3 e K4 sao do menu
+turn K3 -4 20
+wait 20
+expect brilho3 48
+turn K4 2 20
+wait 20
+expect brilho4 72
+tap SAVE
+wait 20
+turn K3 2 20
+wait 20
+expect brilho3 48
+tap PLAY
+wait 20
+expect tela 0
+tap PLAY
+wait 20
+expect tela 1
+tap PLAY
+wait 20
+expect tela 0

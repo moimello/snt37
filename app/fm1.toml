@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 autores do SNT37
+# Compilacao do SNT37 (base/tools/build.py; use ../compilar.sh, que escolhe o motor em som/)
+name = "SNT37"
+id_prefix = "FM-1_3701"        # exigido pela base; o SNT37 so sai para o SMK-37 Pro
+smk_id_prefix = "3701"         # identidade no aparelho: SMK-37 Pro_3701 + id_suffix (numero da versao)
+id_suffix = "04"               # 0.1 = 370100, 0.2 = 370102, 0.3 = 370103, 0.3.1 = 370104 (site/decide.js tem a tabela)
+usb_manufacturer = "SNT37"
+usb_product = "SNT37"
+words = "words.tsv"
+ble = false
+usb_audio_in = true            # o computador grava o som pelo cabo
+usb_audio_out = false
+o2 = ["som/*.c"]               # o motor de som (som/ e um atalho: ../motor, ou provisorio/)
+cpu2 = true                    # o segundo nucleo, so se o ajuste mandar (Ajustes, Segundo nucleo)
+ram_units = ["som/*.c"]        # o motor roda da RAM: a primeira nota nao espera a flash
+include = ["../motor"]
+gen = ["ferramentas/gera_fontes.py {gen}/letras_dados.h", "ferramentas/gera_banco.py som/banco.bin {gen}/banco_dados.h"]
+tagline = "sintetizador de palco para o SMK-37 Pro"
+repo = ""
+licence = "GPL-3.0-only"
+credits = "Construído sobre fm1-base e felucca-bsp."

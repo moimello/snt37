@@ -1,0 +1,100 @@
+# Cenas: um toque, com teclas presas, gravar segurando 3 s, desistir, persistir, reinicio
+wait 600
+expect cena 0
+keybed 10 down
+keybed 14 down
+wait 50
+# CHORD (na base: ENV) = cena 4, com o acorde seguro
+tap ENV
+wait 20
+expect cena 3
+expect timbre1 1
+expect timbre2 5
+expect timbre3 4
+expect timbre4 -1
+expect presas 2
+keybed 10 up
+keybed 14 up
+wait 20
+expect presas 0
+# SEQ = cena 8
+tap SEQ
+expect cena 7
+expect timbre1 7
+expect mudada 0
+# monta um som de quatro camadas (a cena 8 tem solo, pad e arcos): sino, orgao, arcos, pad
+tappad 6
+tappad 13
+tappad 10
+tappad 13
+tap OCT-
+wait 20
+expect mudada 1
+expect timbre1 6
+expect timbre2 2
+expect timbre3 4
+expect timbre4 5
+expect oitava1 -1
+# segurar NOTE REPEAT (LFO) 3 s grava na cena 2 o som montado, nao o que estava na cena 2
+keybed 3 down
+press LFO
+wait 100
+expect timbre1 0
+wait 1000
+expect timbre1 6
+expect cena 7
+wait 2000
+expect cena 1
+expect timbre1 6
+expect timbre2 2
+expect mudada 0
+release LFO
+wait 20
+expect timbre1 6
+# segurar e desistir antes dos 3 s: vale a cena chamada, nada e gravado
+tappad 3
+press ARP
+wait 1500
+release ARP
+wait 20
+expect cena 0
+expect timbre1 0
+expect timbre2 -1
+# com uma tecla presa, nao grava na flash (o som pararia); no silencio, grava
+expect store_writes 0
+keybed 3 up
+wait 20000
+expect vozes 0
+expect store_writes >0
+# desligar e ligar
+tap LFO
+expect timbre1 6
+turn SELECT 5 20
+tap RIGHT
+wait 14000
+reboot
+wait 700
+expect cena 1
+expect timbre1 6
+expect timbre2 2
+expect oitava1 -1
+expect grave 5
+expect tom 1
+tap ARP
+expect timbre1 0
+tap LFO
+expect timbre1 6
+expect timbre2 2
+# cenas de fabrica: BT (SAVE) abre os ajustes; ultima linha; segurar BT
+tap SAVE
+wait 20
+expect tela 2
+turn K3 7 20
+press SAVE
+wait 3200
+release SAVE
+wait 20
+expect tela 2
+tap LFO
+expect timbre1 0
+expect timbre2 5

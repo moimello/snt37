@@ -1,0 +1,102 @@
+# Cada timbre soa, nas duas fileiras, e a camada cheia nao satura o app (o motor tem os testes dele em testes/som_*)
+wait 600
+master 4096
+tappad 0
+wait 20
+peakreset
+tapbed 12 100
+wait 700
+expect peak_db_min -45
+expect peak_db_max -0.05
+tap REC
+wait 300
+tappad 1
+wait 20
+peakreset
+tapbed 12 100
+wait 700
+expect peak_db_min -45
+expect peak_db_max -0.05
+tap REC
+wait 300
+tappad 2
+wait 20
+peakreset
+tapbed 12 100
+wait 700
+expect peak_db_min -45
+expect peak_db_max -0.05
+tap REC
+wait 300
+tappad 3
+wait 20
+peakreset
+tapbed 12 100
+wait 700
+expect peak_db_min -45
+expect peak_db_max -0.05
+tap REC
+wait 300
+tappad 4
+wait 20
+peakreset
+tapbed 12 100
+wait 700
+expect peak_db_min -45
+expect peak_db_max -0.05
+tap REC
+wait 300
+tappad 5
+wait 20
+peakreset
+tapbed 12 100
+wait 700
+expect peak_db_min -45
+expect peak_db_max -0.05
+tap REC
+wait 300
+tappad 6
+wait 20
+peakreset
+tapbed 12 100
+wait 700
+expect peak_db_min -45
+expect peak_db_max -0.05
+tap REC
+wait 300
+tappad 7
+wait 20
+peakreset
+tapbed 12 100
+wait 700
+expect peak_db_min -45
+expect peak_db_max -0.05
+tap REC
+wait 300
+tappad 0
+tappad 13
+wait 20
+keybed 0 down 120
+keybed 4 down 120
+keybed 7 down 120
+keybed 12 down 120
+peakreset
+wait 1500
+expect peak_db_min -30
+# cena com o acorde seguro: o som continua
+tap SEQ
+peakreset
+wait 300
+expect peak_db_min -45
+expect presas 4
+keybed 0 up
+keybed 4 up
+keybed 7 up
+keybed 12 up
+wait 100
+expect presas 0
+wait 15000
+expect vozes 0
+peakreset
+wait 500
+expect peak_db_max -80
