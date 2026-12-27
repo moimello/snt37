@@ -42,6 +42,8 @@ com o bloco de 104 %. A foto não prova nenhuma das duas; a 0.3.1 separa os caso
 
 O computador tinha previsto 79 % no pior caso.
 
+- 0.3.1: aprovada no som e no toque. Com quatro camadas e muitas teclas muito rápidas: pico de 79 %, nenhuma falha.
+
 O teste da 0.1 trouxe cinco defeitos. Na 0.2 o músico não viu mais nenhum deles:
 
 | Relato | Causa | Situação |
@@ -62,9 +64,25 @@ Aperte **BT três vezes**. Toque um minuto, incluindo o que falhou, volte à tel
 | Falhas, alívios | blocos que não saíram a tempo (buraco no som), e entre parênteses quantos deles por espera (`E`); blocos acima de 90 %, em que o motor pode soltar vozes |
 | Causa | `A` alívio, `F` falha por conta demais, `E` espera, `G` gravação na memória; a carga (em `E12+95`, 12 % de conta que começou 95 % de um bloco atrasada); `N` notas começadas no bloco; `V` vozes; `T` troca de timbre; quando, em segundos desde que ligou |
 | Gravações | quantas, e a mais longa (o som para nesse tempo) |
+| rodapé | `1 núcl.` ou `2 núcl.`; `E` e um número: por que o segundo saiu (1 leu errado, 2 atrasou, 3 barrado, 4 falha, 5 não respondeu) |
+| **Sensores** (BT mais uma vez) | |
+| Calibração | `ok`: a força das teclas e dos pads usa o registro de fábrica; `padrão`: o registro não foi aceito |
+| Pedal, repouso | a leitura do pedal agora (0 a 1023) e de que lado ele descansa |
+| Pisadas | movimentos rápidos do pedal desde que zerou |
+| Desvio: fader, roda / pad | o mais longe que uma leitura parada foi do lugar logo depois de uma pisada (de 0 a 1023) |
 | Roda, repouso | leitura da roda de pitch agora e o repouso aprendido (perto de 535 no aparelho documentado) |
 | Bend, USB | o que a roda manda (−127 a 127) e o que vem do teclado USB |
-| rodapé | `1 núcl.` ou `2 núcl.`; `E` e um número: por que o segundo saiu (1 leu errado, 2 atrasou, 3 barrado, 4 falha, 5 não respondeu) |
+
+## Falta conferir na 0.4
+
+- **Cópia do aparelho**, antes de tudo: pela página, até "Cópia salva" e "Calibração de fábrica reconhecida". Repita sem mexer em
+  nada: os dois arquivos têm de trazer o mesmo SHA-256. Anote quanto tempo leva.
+- **O pedal mexe nos sensores?** Em Sensores, segure BT até zerar. Sem tocar em fader, roda ou pad, pise e solte vinte vezes,
+  rápido, e fotografe. Acima de 24 no pad ou de 8 no fader, o problema existe neste aparelho.
+- Pads tocados de verdade junto com o pedal, leves e firmes: todos entram.
+- As cenas gravadas na 0.3.1 continuam lá.
+- Encaixar o pedal com o aparelho ligado e esperar meio minuto em silêncio.
+- Pitch do teclado USB e do SMK-37 juntos.
 
 ## Falta conferir na 0.3.1
 
@@ -88,7 +106,7 @@ Aperte **BT três vezes**. Toque um minuto, incluindo o que falhou, volte à tel
 ## USB com o computador
 
 8. A página reinstala por cima do SNT37; o áudio é gravado pelo cabo sem falha.
-9. A volta ao original com o M-UPGRADE. O kit fm1-to-smk37 descreve o caminho; não há notícia dele com o SNT37.
+9. A volta ao original com o M-UPGRADE: [VOLTAR.md](VOLTAR.md) tem o passo a passo e o que anotar.
 
 ## USB com teclado: só a conexão foi conferida
 
@@ -107,5 +125,5 @@ O driver veio da felucca-bsp, onde os autores pedem testes físicos desta versã
 
 17. A identidade USB ainda é a de teste da base (1209:0001, pid.codes). A definitiva se pede de graça à pid.codes, que exige
     o projeto já público; até lá, as versões são experimentais.
-18. Uma cópia da flash inteira (kit fm1-to-smk37, `docs/02`, seção 3) é a única da calibração de fábrica: faça antes de
-    instalar em outro aparelho.
+18. A cópia pela página só existe depois de instalar. Antes disso, só a do kit fm1-to-smk37 (`docs/02`, seção 3), que exige outras
+    ferramentas.

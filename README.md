@@ -7,8 +7,8 @@ cenas a um toque e um teclado USB-MIDI tocando os mesmos sons. Telas em portugu�
 |---|---|---|
 | ![tela de tocar](docs/img/tocar.png) | ![cenas](docs/img/cenas.png) | ![fader](docs/img/fader.png) |
 
-**Estado: 0.3.1, experimental.** Tocou num SMK-37 Pro de verdade com quatro camadas, num teste com muitas teclas batidas muito
-rápido: pico de 79 % do processador e nenhuma falha no som. Também toca com um teclado Yamaha ligado na USB-C. Foi testado em **um**
+**Estado: 0.4, experimental.** A 0.3.1 tocou num SMK-37 Pro de verdade com quatro camadas, num teste com muitas teclas batidas
+muito rápido: pico de 79 % do processador e nenhuma falha no som. A 0.4 ainda não foi ao aparelho. Tudo foi testado em **um**
 aparelho. O que falta conferir está em [docs/NO-APARELHO.md](docs/NO-APARELHO.md).
 
 ## O que faz
@@ -27,7 +27,13 @@ Todos os controles: [docs/BOTOES.md](docs/BOTOES.md).
 
 Pela página do projeto, no Chrome ou Edge de um computador (a pasta `site/`). Ela só aceita o SMK-37 Pro, confere a
 versão e retoma uma gravação interrompida. `site/monta.py` faz também `instalar-snt37.html`, um arquivo só, que abre direto do
-computador, sem internet. Para voltar, use o firmware original e o M-UPGRADE da M-VAVE.
+computador, sem internet.
+
+**Depois de instalar, salve uma cópia do aparelho** pela mesma página: ela lê, sem gravar nada, a calibração de fábrica e os
+dados únicos do seu SMK-37 e faz um arquivo no seu computador. Guarde em dois lugares e não publique. Antes da primeira
+instalação essa cópia não é possível por aqui.
+
+Para voltar ao original: [docs/VOLTAR.md](docs/VOLTAR.md). Esse caminho ainda não foi confirmado num aparelho.
 
 ## O que não faz
 
