@@ -76,23 +76,7 @@ NUCLEO void n_decod(float *restrict o, Leitor *restrict v, int n)
 
 /* interpolacao cubica de Catmull-Rom, com os quatro pesos numa tabela de 512 fracoes; pos e inc em 16.16; t[0] fica entre
  * d[1] e d[2] */
-static float am_peso[512][4];
-static void am_inicia(void)
-{
-    static const float mult[8] = {0.90f, 0.90f, 0.92f, 0.98f, 1.12f, 1.35f, 1.70f, 2.20f};
-    int i;
-    for (i = 0; i < 16; i++) {
-        am_cod[i][0] = ((float)(i & 7) + 0.5f) * (i & 8 ? -1.0f : 1.0f);
-        am_cod[i][1] = mult[i & 7];
-    }
-    for (i = 0; i < 512; i++) {
-        float r = ((float)i + 0.5f) * (1.0f / 512.0f);
-        am_peso[i][0] = 0.5f * r * (r * (2.0f - r) - 1.0f);
-        am_peso[i][1] = 0.5f * (r * r * (3.0f * r - 5.0f) + 2.0f);
-        am_peso[i][2] = 0.5f * r * (r * (4.0f - 3.0f * r) + 1.0f);
-        am_peso[i][3] = 0.5f * r * r * (r - 1.0f);
-    }
-}
+static float am_peso[512][4];           /* partida.c */
 NUCLEO void n_interp(float *restrict t, const float *restrict d, uint32_t pos, uint32_t inc)
 {
     const float *h, *w;

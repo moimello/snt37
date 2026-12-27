@@ -108,7 +108,7 @@ NUCLEO void n_parg(float *restrict o, Parcial *restrict p)
 /* roda tonal: seno de fase exata no comeco do trecho, ganho em rampa */
 NUCLEO void n_roda(float *restrict o, uint32_t fase, uint32_t inc, float c, float g, float dg)
 {
-    float a = m_sen(fase - inc), b = m_sen(fase - 2u * inc);
+    float a = m_sen_aqui(fase - inc), b = m_sen_aqui(fase - 2u * inc);
     int i;
     CONTA(C_RODA);
     for (i = QN / 2; i > 0; i--) {

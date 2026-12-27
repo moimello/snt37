@@ -9,11 +9,14 @@
 
 typedef union { float f; uint32_t u; } m_bits;
 
+/* fora de linha: estas contas sao de controle, e copia-las em cada uso gasta a RAM de codigo do aparelho */
+#define UMA_COPIA static __attribute__((noinline, unused))
+
 static inline float m_abs(float x) { return x < 0.0f ? -x : x; }
 static inline __attribute__((always_inline)) float m_lim(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
 
 /* 2^x, erro relativo ~1e-6, x em [-120, 120] */
-static float m_exp2(float x)
+UMA_COPIA float m_exp2(float x)
 {
     m_bits b;
     int32_t n;
@@ -33,7 +36,7 @@ static inline float m_db(float db) { return m_exp2(db * 0.16609640f); }
 static inline float m_razao(float semitons) { return m_exp2(semitons * 0.083333333f); }
 
 /* log2 para x > 0, erro ~2e-5: so para curvas */
-static float m_log2(float x)
+UMA_COPIA float m_log2(float x)
 {
     m_bits b;
     float e, y;
@@ -51,7 +54,7 @@ static float m_log2(float x)
 static inline float m_pot(float x, float p) { return x <= 0.0f ? 0.0f : m_exp2(p * m_log2(x)); }
 
 /* seno de uma fase em voltas de 32 bits, erro ~2e-7 */
-static inline __attribute__((always_inline)) float m_sen(uint32_t fase)
+static inline __attribute__((always_inline)) float m_sen_aqui(uint32_t fase)     /* nos nucleos */
 {
     int32_t p = (int32_t)fase;
     float x, q;
@@ -63,10 +66,11 @@ static inline __attribute__((always_inline)) float m_sen(uint32_t fase)
     q = x * x;
     return x * (1.0f + q * (-0.16666667f + q * (0.0083333333f + q * (-1.9841270e-4f + q * (2.7557319e-6f - q * 2.5052108e-8f)))));
 }
+UMA_COPIA float m_sen(uint32_t fase) { return m_sen_aqui(fase); }
 static inline float m_cos(uint32_t fase) { return m_sen(fase + 0x40000000u); }
 
 /* 2 cos(w), preciso para w pequeno (a afinacao dos ressonadores graves depende disso); w em [0, pi] */
-static float m_2cos(float w)
+UMA_COPIA float m_2cos(float w)
 {
     float q = w * w * 0.25f, c;
     c = 2.0f - q * (1.0f - q * (0.083333333f - q * (0.0027777778f - q * (4.9603175e-5f - q * 5.5114638e-7f))));
