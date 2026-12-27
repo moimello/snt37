@@ -1,118 +1,58 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only
      Copyright (C) 2026 autores do SNT37
-     A pagina de instalacao do SNT37. O protocolo de atualizacao e o modulo fm1ota.js da fm1-base (MPL-2.0), sem mudancas;
-     site/monta.py junta tudo em site/publicar/. -->
+     A pagina do SNT37: um aviso e o botao de instalar. site/monta.py junta tudo em site/publicar/. -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Instalar o SNT37 no SMK-37 Pro</title>
-<meta name="description" content="Instala o SNT37, um firmware livre de palco, no M-VAVE SMK-37 Pro, pelo navegador.">
+<title>SNT37 para o SMK-37 Pro</title>
+<meta name="description" content="SNT37: código público para o SMK-37 Pro. Leia o aviso antes de instalar.">
 <style>
-@font-face { font-family: Barlow; font-weight: 500; src: url(BarlowSemiCondensed-Medium.ttf); font-display: swap; }
-@font-face { font-family: Barlow; font-weight: 700; src: url(BarlowSemiCondensed-Bold.ttf); font-display: swap; }
-:root { --noite: #080e26; --noite2: #141e46; --noite3: #2c3c76; --ambar: #ffb000; --gelo: #96c4ff; --claro: #e8eefc;
-        --apagado: #a3b0d6; --alerta: #ff7d5c; color-scheme: dark; }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--noite); color: var(--claro); font: 500 19px/1.5 Barlow, "Arial Narrow", sans-serif; }
-main { max-width: 900px; margin: 0 auto; padding: 40px 20px 64px; }
-h1 { margin: 0; color: var(--ambar); font: 700 76px/0.95 Barlow, sans-serif; }
-h2 { font: 700 30px/1.15 Barlow, sans-serif; margin: 56px 0 12px; }
-p { margin: 0 0 14px; max-width: 62ch; }
-.lema { font-size: 23px; margin: 10px 0 36px; color: var(--claro); }
-.palco { display: grid; grid-template-columns: 300px 1fr; gap: 36px; align-items: start; }
-.visor { width: 300px; height: 300px; background: #050918; border: 14px solid #02040c; border-radius: 16px; padding: 16px;
-         display: flex; flex-direction: column; outline: 1px solid var(--noite3); }
-.visor small { color: var(--apagado); font-size: 17px; }
-.visor strong { font: 700 42px/1.02 Barlow, sans-serif; color: var(--ambar); margin: 6px 0 8px; overflow-wrap: anywhere; }
-.visor[data-tom="gelo"] strong { color: var(--gelo); }
-.visor[data-tom="alerta"] strong { color: var(--alerta); }
-.visor span { font-size: 18px; line-height: 1.3; }
-.visor progress { margin-top: auto; }
-progress { width: 100%; height: 14px; border: 0; border-radius: 4px; background: var(--noite2); overflow: hidden; }
-progress::-webkit-progress-bar { background: var(--noite2); }
-progress::-webkit-progress-value { background: var(--ambar); }
-fieldset { border: 0; padding: 0; margin: 0 0 20px; }
-legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
-label { display: grid; grid-template-columns: 28px 1fr; gap: 8px; padding: 5px 0; max-width: 58ch; cursor: pointer; }
-input[type=checkbox] { width: 20px; height: 20px; margin: 4px 0 0; accent-color: var(--ambar); }
-button { font: 700 21px Barlow, sans-serif; padding: 11px 24px; border-radius: 6px; border: 2px solid var(--ambar);
-         background: var(--ambar); color: var(--noite); cursor: pointer; margin: 0 10px 10px 0; }
-button.fraco { background: transparent; color: var(--ambar); }
-button:disabled { opacity: .4; cursor: default; }
-:focus-visible { outline: 3px solid var(--gelo); outline-offset: 3px; }
-a { color: var(--gelo); }
-ol, ul { padding-left: 22px; max-width: 62ch; margin: 0 0 14px; }
-li { margin: 6px 0; }
-#aviso { color: var(--alerta); font-weight: 700; }
+body { margin: 0; background: #f1f4fb; color: #101a3c; font: 18px/1.6 system-ui, sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 1.5rem; }
+p { margin: 0 0 1.1rem; }
+a { color: #1c419f; }
+button { font: inherit; font-weight: 700; padding: .7rem 1.3rem; border: 0; border-radius: .4rem; background: #101a3c; color: #fff; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid #ffb000; outline-offset: 2px; }
+#estado { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #b9c3de; }
+#v-titulo { display: block; }
+#estado[data-tom="alerta"] #v-titulo, #aviso { color: #a52a10; }
+#aviso { font-weight: 700; }
 #aviso:empty { display: none; }
-#registro { font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; color: var(--apagado); white-space: pre-wrap; max-height: 220px; overflow: auto; }
-summary { cursor: pointer; color: var(--apagado); }
-footer { border-top: 1px solid var(--noite3); margin-top: 56px; padding-top: 18px; color: var(--apagado); font-size: 17px; }
+progress { display: block; width: 100%; margin: 0 0 1.1rem; accent-color: #101a3c; }
+small { display: block; margin-top: 2.5rem; color: #4a5680; font-size: .85rem; overflow-wrap: anywhere; }
+#registro { white-space: pre-wrap; font: .75rem/1.5 monospace; }
 [hidden] { display: none !important; }
-@media (max-width: 720px) { .palco { grid-template-columns: 1fr; } h1 { font-size: 60px; } .visor { width: 100%; max-width: 300px; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>SNT37</h1>
-  <p class="lema">Um firmware livre de palco para o M&#8209;VAVE SMK&#8209;37 Pro.</p>
+  <h1>SNT37, para o SMK-37 Pro</h1>
 
-  <section class="palco" aria-label="Instalação">
-    <div class="visor" id="visor" role="status" aria-live="polite">
-      <small id="v-topo">INSTALAR</small>
-      <strong id="v-titulo">Pronto</strong>
-      <span id="v-texto">Ligue o SMK-37 Pro no computador e aperte Conectar.</span>
-      <progress id="barra" max="100" value="0" aria-label="Progresso da instalação" hidden></progress>
-    </div>
-    <div>
-      <p id="aviso" role="alert"></p>
-      <fieldset id="cuidados">
-        <legend>Antes de instalar</legend>
-        <label><input type="checkbox"> <span>O cabo USB liga o SMK-37 Pro direto no computador, e não vou mexer nele até o fim.</span></label>
-        <label><input type="checkbox"> <span>Sei que os ajustes e sons guardados no firmware atual podem ser apagados.</span></label>
-        <label><input type="checkbox"> <span>Sei que é um firmware independente, sem garantia da M-VAVE nem dos autores.</span></label>
-      </fieldset>
-      <button id="conectar">Conectar</button>
-      <button id="instalar" hidden disabled>Instalar</button>
-      <p id="nota">Funciona no Chrome ou no Edge, em computador. O navegador pede licença para usar MIDI: aceite.</p>
-      <details><summary>Registro técnico</summary><div id="registro"></div></details>
-    </div>
-  </section>
+  <p>Este é um código público. Qualquer pessoa pode usar, estudar e modificar, dentro da licença GPL-3.0.</p>
+  <p><b>Instale por sua conta e risco.</b> Não nos responsabilizamos por nenhum dano ao aparelho. É uma versão experimental,
+    testada em um só SMK-37 Pro, e a volta ao firmware original ainda não foi confirmada por nós.</p>
+  <p>Toda a programação do SNT37 foi feita pelo Claude, a inteligência artificial da Anthropic, sobre uma plataforma aberta de
+    outros autores. Os créditos estão no programa, na tela Sobre, e completos em
+    <a href="https://github.com/moimello/snt37/blob/main/CREDITS.md">CREDITS.md</a>.</p>
 
-  <h2>Se parar no meio</h2>
-  <p>O aparelho fica em modo de atualização até terminar, mesmo que falte energia. Desligue, ligue de novo, aperte Conectar
-    nesta página e depois Retomar. A gravação recomeça do início e só então o SNT37 abre.</p>
-  <p>Se o SNT37 falhar duas vezes seguidas ao ligar, ele abre em modo seguro, sem som e com o USB ativo. Nesse
-    estado esta página conecta normalmente e instala por cima.</p>
+  <div id="estado">
+    <p role="status" aria-live="polite"><b id="v-titulo">Para instalar</b>
+      <span id="v-texto">Ligue o SMK-37 Pro direto no computador, com um cabo USB de dados, e abra esta página no Chrome ou no Edge.</span></p>
+    <progress id="barra" max="100" value="0" aria-label="Progresso" hidden></progress>
+    <p id="aviso" role="alert"></p>
+    <button id="conectar">Procurar o aparelho</button>
+    <button id="instalar" hidden disabled>Li o aviso, instalar</button>
+  </div>
 
-  <h2>Se o SNT37 já estiver instalado</h2>
-  <p>A porta USB-C pode estar esperando um teclado. Aperte GLOBE até a tela dizer <b>Computador</b> e então Conectar.</p>
-
-  <h2>Voltar ao firmware original</h2>
-  <ol>
-    <li>Baixe na <a href="https://www.m-vave.com/download" target="_blank" rel="noopener">página da M-VAVE</a> o firmware do
-      SMK-37 Pro e o programa M&#8209;UPGRADE.</li>
-    <li>No SNT37, aperte GLOBE até a tela dizer <b>Computador</b>.</li>
-    <li>Abra o M-UPGRADE, escolha o arquivo do SMK-37 Pro e atualize.</li>
-  </ol>
-  <p>A calibração das teclas e dos pads, feita na fábrica, fica numa área que o SNT37 nunca grava. O firmware original refaz
-    os próprios ajustes na primeira vez que liga.</p>
-  <p><b>Esta volta segue o caminho da plataforma e ainda não foi confirmada por nós num aparelho com o SNT37.</b> Versão
-    experimental, testada em um só SMK-37 Pro. Se o seu é essencial para um compromisso próximo, espere passar.</p>
-
-  <h2>Só para o SMK-37 Pro</h2>
-  <p>A página confere o modelo e a versão antes de mandar qualquer coisa. Outros aparelhos da M-VAVE são recusados, e um
-    SMK-37 Pro com firmware anterior ao V016 precisa ser atualizado antes com o programa da M-VAVE.</p>
-
-  <footer>
-    <p>SNT37 <span id="versao"></span>. Código sob GPL-3.0; plataforma fm1-base, felucca-bsp e suporte ao SMK-37 sob MPL-2.0
-      (Charles Vestal, Leo Kuroshita, M. Geisler, Adrien Tibi, Kerem Kilic). Piano: Salamander Grand Piano V3, de Alexander Holm (CC BY 3.0, modificado). Metais: VSCO 2 CE (CC0). Letras Barlow sob SIL OFL 1.1.</p>
-    <p><a href="https://github.com/moimello/snt37">Código-fonte, manual dos botões e créditos completos</a></p>
-    <p>SHA-256 do pacote: <span id="soma" style="overflow-wrap:anywhere"></span></p>
-    <p>M-VAVE e SMK-37 são marcas dos seus donos. Este projeto não tem ligação com a M-VAVE.</p>
-  </footer>
+  <small>
+    Versão <span id="versao"></span>. <a href="https://github.com/moimello/snt37">Código e manual</a>. Projeto sem ligação com a M-VAVE nem com a Anthropic.
+    SHA-256: <span id="soma"></span>
+    <details><summary>Registro técnico</summary><div id="registro"></div></details>
+  </small>
 </main>
 <script type="module" src="instala.js"></script>
 </body>
