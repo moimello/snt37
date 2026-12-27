@@ -160,7 +160,7 @@ TESTES = {
     "migra-0.3-0.3.1": lambda: migra(("03", "031"), "app_migra3.txt"), "futuro": futuro, "usb": roteiro("usb"),
     "telas": roteiro("telas"), "som": roteiro("som"), "pitch": roteiro("pitch"), "canais": roteiro("canais"), "pedal": roteiro("pedal"),
     "faders": roteiro("faders"), "sensores": lambda: base_simples("../../testes/app_sensores.c", ("bsp/chip", "bsp/boards/smk37"), ("-DBOARD_SMK37=1",)),
-    "fila": lambda: fila(), "dois": roteiro("dois"),
+    "fila": lambda: fila(), "volta": lambda: base_simples("../../testes/app_volta.c", ("bsp/chip",), ("-DBOARD_SMK37=1",)), "dois": roteiro("dois"),
     "rodas": lambda: nosso("app_roda.c"), "audio": lambda: nosso("app_audio.c"), "copia": lambda: copia(), "bend": lambda: bend(),
     "host-usb": host_usb,
     "mapa-da-flash": lambda: compila_e_roda("tests/smk_flash_test.c", "smk_flash", SMK),

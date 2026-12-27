@@ -48,7 +48,7 @@ O app é uma unidade só (`app/app.c` inclui os outros), compilada junto com a p
 | | Tamanho | Uso |
 |---|---|---|
 | Vaga do app na flash | 619.520 B | código, letras e banco de timbres |
-| RAM de código | 49.152 B | driver da flash, laço do segundo núcleo e o motor de som (`ram_units` em `app/fm1.toml`), copiados ao ligar |
+| RAM de código | 49.152 B | driver da flash, laço do segundo núcleo e o que o motor usa tocando (`ram_units` em `app/fm1.toml`), copiados ao ligar |
 | RAM | 81.920 B | .data e .bss |
 | Pool | 344.064 B | buffers grandes |
 
@@ -64,10 +64,21 @@ driver em RAM. O SNT37 não muda essa lista.
 |---|---|---|
 | 0x00000-0x03FFF | boot | ninguém |
 | 0x04000-0x9CFFF | app | só o gravador, na atualização |
-| 0x9D000-0xAFFFF | estado, cenas (as atuais e as da 0.1/0.2, que só são lidas), calibração dos botões, dono da área | o app, só no silêncio |
+| 0x9D000-0xAFFFF | estado, cenas (as atuais e as da 0.1 a 0.3.1, que só são lidas), calibração dos botões, dono da área | o app, só no silêncio |
 | 0xBB000-0xBFFFF | preparo da atualização | a atualização |
 | 0xC0000-0xC1FFF | Bluetooth e calibração de fábrica | ninguém |
 | 0xF4000-0xFDFFF, 0xFF000 em diante | recursos originais, chave | ninguém |
+
+## Cópia do aparelho
+
+`app/copia.c` responde a três pedidos SysEx, todos de leitura, na faixa 0x9D000-0xFFFFF. O protocolo está no começo do arquivo.
+`testes/app_copia.c` roda o arquivo sobre a função de leitura do driver, com um chip simulado que conta cada comando, e
+`site/copia.js` monta o arquivo no navegador. Não há pedido de gravar, nem restauração.
+
+## Letras
+
+`app/ferramentas/gera_fontes.py` põe nas letras de 45 e 33 pontos só os caracteres que o app escreve com elas, lidos do
+próprio código e dos nomes dos timbres. Um caractere que nenhuma letra desenha faz a compilação falhar.
 
 ## Segundo núcleo
 
@@ -77,7 +88,7 @@ errado, perdido ou com mais de 3 ms desliga o segundo núcleo até a próxima ve
 
 ## Versão nova
 
-Mude `APP_VERSION` em `app/app.h`, `id_suffix` em `app/fm1.toml` (dois algarismos, sempre subindo; a 0.3.1 é `04`) e ponha
+Mude `APP_VERSION` em `app/app.h`, `id_suffix` em `app/fm1.toml` (dois algarismos, sempre subindo; a 0.4 é `05`) e ponha
 o par na tabela `VERSOES` de `site/decide.js`. A identidade vira
 `SMK-37 Pro_3701NN`; a página e o gravador comparam o que vem antes do `_`.
 

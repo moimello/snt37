@@ -36,7 +36,9 @@ Ajustes.
 As de fábrica: 1 piano; 2 adoração (piano, pad, arcos e um sino bem baixo); 3 hino (piano, órgão, arcos); 4 ministração
 (elétrico, pad, arcos); 5 órgão; 6 corinho (metais, piano, órgão); 7 sino com pad; 8 solo sobre pad e arcos.
 
-Quem vem da 0.1 ou da 0.2 mantém as cenas que gravou. As que ainda eram de fábrica dão lugar às novas.
+Quem vem de qualquer versão anterior mantém as cenas que gravou; vindo da 0.1 ou da 0.2, as que ainda eram de fábrica dão
+lugar às novas. Voltando a uma versão anterior, ela reencontra as cenas como as deixou, sem o que foi gravado na 0.4. Se a
+memória for de uma versão mais nova, o aparelho avisa ao ligar e não grava nada por cima: o que você gravar vale só até desligar.
 
 ## Os quatro ao lado das cenas
 
@@ -45,7 +47,7 @@ Quem vem da 0.1 ou da 0.2 mantém as cenas que gravou. As que ainda eram de fáb
 | **SEQ REC** (luz vermelha) | **PÂNICO**: cala tudo, solta todas as notas e pedais |
 | SEQ PLAY | a tela de tocar; já nela, a lista das cenas |
 | GLOBE | tela USB. Nela: procura um teclado, ou desiste. Com um teclado ligado, segure 2 s para soltar a porta |
-| BT | Ajustes; de novo, Sobre; de novo, Diagnóstico; de novo, a tela de tocar |
+| BT | Ajustes; de novo, Sobre; Diagnóstico; Sensores; e a tela de tocar |
 
 O pânico fica no canto, longe das cenas, no único botão de luz vermelha: dá para achar sem olhar para a tela.
 
@@ -80,11 +82,17 @@ Depois de trocar de cena ou de banco o fader pode estar longe do volume gravado.
 ## Pedal e rodas
 
 Pedal de sustain (o do SMK-37 e o do teclado USB, cada um com as suas notas), pitch e modulação. No automático, a
-polaridade do pedal é aprendida no primeiro meio segundo: ligue o aparelho com o pé fora dele. Se ficar trocado, mude em
-Ajustes, Pedal.
+polaridade do pedal é aprendida no primeiro meio segundo: ligue o aparelho com o pé fora dele. Se você encaixar ou tirar um
+pedal com o aparelho ligado e ele ficar "pisado", pare de tocar: depois de 30 segundos em silêncio (um minuto, se o pedal já
+foi usado) a polaridade é aprendida de novo e a tela avisa "repouso novo". Isso nunca acontece com som. Para não esperar, mude
+em Ajustes, Pedal.
+
+Por um instante depois de pisar ou soltar (40 a 80 milésimos), faders e rodas ficam parados, e um pad precisa de um toque
+firme ou de ficar apertado. É para o pedal não mexer neles. Se um fader andou nesse instante, o volume não pula: ele o
+alcança aos poucos, conforme você o move.
 
 A roda de pitch aprende onde a mola a deixa: não mexa nela enquanto o aparelho liga. Vale para as quatro camadas, para as
-notas que já soam e para as novas.
+notas que já soam e para as novas. As rodas do SMK-37 e do teclado USB somam, sem passar do alcance dos Ajustes.
 
 ## Ajustes
 
