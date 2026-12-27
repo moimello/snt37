@@ -1,0 +1,18 @@
+# Um objeto de uma versao mais nova (ARQ, no lugar OBJ): avisa ao ligar, mostra o que entende e nunca grava por cima
+grava_objeto OBJ ARQ
+reboot
+wait 600
+expect futuro >0
+expect aviso 1
+EXTRA
+tappad 7
+tap RIGHT
+press LFO
+wait 3200
+expect aviso 1
+release LFO
+wait 20000
+le_objeto OBJ testes/saida/futuro_depois.bin
+reboot
+wait 600
+expect aviso 1

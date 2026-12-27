@@ -97,6 +97,8 @@ static void faz_curva(void)              /* a dureza do teclado do SMK-37 (o tec
     }
 }
 
+static float metade_64(uint32_t v) { return v >= 64u ? 0.5f + (float)(v - 64u) / 126.0f : (float)v / 128.0f; }   /* 64 = 0,5 exato */
+
 static void aplica(void)
 {
     const som_t *n = &pedido.som, *v = &valendo.som;
@@ -121,9 +123,17 @@ static void aplica(void)
             mt_nivel(p, x * x);
         }
         if (tudo || n->brilho[p] != v->brilho[p])
-            mt_brilho(p, n->brilho[p] >= 64 ? 0.5f + (float)(n->brilho[p] - 64) / 126.0f : (float)n->brilho[p] / 128.0f);
+            mt_brilho(p, metade_64(n->brilho[p]));
         if (tudo || n->reverb[p] != v->reverb[p])
             mt_reverb(p, (float)n->reverb[p] / 127.0f);
+        if (tudo || n->ataque[p] != v->ataque[p])
+            mt_ataque(p, metade_64(n->ataque[p]));
+        if (tudo || n->solta[p] != v->solta[p])
+            mt_solta(p, metade_64(n->solta[p]));
+        if (tudo || n->origem[p] != v->origem[p])
+            mt_origem(p, n->origem[p]);
+        if (tudo || n->curva[p] != v->curva[p])
+            mt_curva(p, n->curva[p]);
         if (tudo || n->timbre[p] != v->timbre[p]) {
             mt_parte(p, n->timbre[p]);
             bloco.troca = 1;

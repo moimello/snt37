@@ -91,6 +91,8 @@ static void chama_cena(uint32_t i)
         return;
     }
     som = cenas[i].som;
+    if (cenas[i].tom != SEM_TOM)
+        ajustes.tom = cenas[i].tom;
     ajustes.cena = (uint8_t)i;
     mudou();
     if (tela_atual > TELA_CENAS)
@@ -132,7 +134,10 @@ static void cena_segura(void)            /* a cada leitura, com um botao de cena
         ajustes.cena = (uint8_t)ctl.cena;
         ctl.fase = 2;
         mudou();
-        aviso(s, "gravada", AVISO_NORMAL);
+        if (futuro & FUTURO_CENAS)
+            aviso("A memória é de versão nova", "só até desligar", AVISO_ALERTA);
+        else
+            aviso(s, "gravada", AVISO_NORMAL);
     } else {
         uint32_t falta = (GRAVA_MS - t + 999u) / 1000u;
         if (falta != falta_antes) {
@@ -201,6 +206,11 @@ static void pad(uint32_t p)
         som.timbre[c] = (int8_t)t;       /* volume e reverb ficam onde o fader da camada deixou */
         som.oitava[c] = 0;
         som.brilho[c] = 64;
+        som.ataque[c] = som.solta[c] = 64;
+        som.origem[c] = MT_DE_AMBAS;
+        som.curva[c] = MT_CURVA_IGUAL;
+        som.nota_min[c] = 0;
+        som.nota_max[c] = 127;
         camada_mudou((uint32_t)c);
     }
     ctl.pad_cam = (int8_t)c;
@@ -429,8 +439,8 @@ static void estado_guarda_quando_quieto(void)
     static uint8_t erro;
     if (ctl.cena >= 0 || copia_andando() || !silencio_ms(1200u) || (erro && plat_ms() - t_erro < 30000u))
         return;
-    if (cenas_por_gravar()) {
-        reg_cenas_t c;
+    if (cenas_por_gravar() && !(futuro & FUTURO_CENAS)) {
+        static reg_cenas_t c;
         monta_cenas(&c);
         erro = plat_store_save(OBJ_CENAS, &c, sizeof c) != 0;
         if (erro) {
@@ -448,7 +458,7 @@ static void estado_guarda_quando_quieto(void)
         t_muda = plat_ms();
         return;
     }
-    if (igual(&e, &guardado_estado, sizeof e) || plat_ms() - t_muda < 8000u || !silencio_ms(8000u))
+    if ((futuro & FUTURO_ESTADO) || igual(&e, &guardado_estado, sizeof e) || plat_ms() - t_muda < 8000u || !silencio_ms(8000u))
         return;
     erro = plat_store_save(OBJ_ESTADO, &e, sizeof e) != 0;
     if (erro)

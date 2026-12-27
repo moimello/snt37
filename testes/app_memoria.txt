@@ -3,6 +3,8 @@ grava_objeto 0 lixo
 grava_objeto 2 lixo
 grava_objeto 3 lixo
 grava_objeto 4 lixo
+grava_objeto 5 lixo
+grava_objeto 6 lixo
 reboot
 wait 600
 expect cena 0
@@ -11,8 +13,8 @@ expect timbre2 -1
 tap SEQ
 expect timbre1 7
 # campos fora da faixa (feitos por app_testes.py): so eles voltam a fabrica
-grava_objeto 3 testes/saida/estado_ruim.bin
-grava_objeto 4 testes/saida/cenas_ruins.bin
+grava_objeto 5 testes/saida/estado_ruim.bin
+grava_objeto 6 testes/saida/cenas_ruins.bin
 reboot
 wait 600
 expect tom 3
@@ -24,19 +26,33 @@ expect timbre1 0
 tap LFO
 expect timbre1 2
 expect volume1 50
+# a cena 2 tem tom, ataque, origem e faixa de notas proprios
+expect tom -3
+expect ataque1 90
+expect origem2 2
+expect nmin1 40
+expect nmax1 90
 tap SEL
 expect timbre2 2
+expect tom -3
+expect ataque1 64
+expect origem1 3
+# 4 a 7: origem, faixa, tom e ataque que nao existem
+tap ENV
+expect timbre1 1
+tap HOME
+expect timbre1 2
+tap EDIT
+expect timbre2 0
+tap FX
+expect timbre1 6
+tap SEQ
+expect timbre1 5
 # uma versao antiga, com menos cenas guardadas: as que faltam sao as de fabrica
-grava_objeto 4 testes/saida/cenas_curtas.bin
+grava_objeto 6 testes/saida/cenas_curtas.bin
 reboot
 wait 600
 tap ARP
 expect timbre1 4
 tap SEQ
 expect timbre1 7
-# uma versao futura, com campos a mais
-grava_objeto 4 testes/saida/cenas_longas.bin
-reboot
-wait 600
-tap SEQ
-expect timbre1 5

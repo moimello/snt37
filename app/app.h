@@ -22,8 +22,10 @@ int app_sysex(const uint8_t *q, uint32_t n);   /* copia.c: so leitura */
 #define FM1B_USB_HOST 1                  /* a porta USB-C pode receber um teclado USB-MIDI */
 
 /* o que fica guardado: o numero de cada objeto faz parte do formato, nao mude a ordem */
-enum { OBJ_ESTADO1, OBJ_PANEL, OBJ_CENAS1, OBJ_ESTADO, OBJ_CENAS, OBJ_NOBJ };   /* os dois "1": das versoes 0.1 e 0.2 */
-#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u, 0xDA000u, 0xD8000u}   /* (so a base do FM-1 usa; no SMK-37 vale a janela propria) */
+enum { OBJ_ESTADO1, OBJ_PANEL, OBJ_CENAS1,               /* os dois "1": das versoes 0.1 e 0.2 */
+       OBJ_ESTADO_03, OBJ_CENAS_03,                      /* das versoes 0.3 e 0.3.1 */
+       OBJ_ESTADO, OBJ_CENAS, OBJ_NOBJ };
+#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u, 0xDA000u, 0xD8000u, 0xD6000u, 0xD4000u}   /* (so a base do FM-1 usa; no SMK-37 vale a janela propria) */
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);

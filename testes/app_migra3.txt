@@ -1,0 +1,46 @@
+# As cenas e o estado gravados pela 0.3 e pela 0.3.1 (testes/dados, tirados do simulador de cada versao)
+grava_objeto 3 testes/dados/estado_VV.bin
+grava_objeto 4 testes/dados/cenas_VV.bin
+reboot
+wait 600
+expect futuro 0
+expect aviso 0
+# o som em que estava
+expect timbre1 3
+expect timbre2 5
+expect timbre3 4
+expect timbre4 -1
+expect tom 2
+expect grave 4
+expect cena 3
+expect mudada 1
+# a cena 2 gravada: sino, orgao, arcos e pad
+tap LFO
+wait 10
+expect timbre1 6
+expect timbre2 2
+expect timbre3 4
+expect timbre4 6
+expect oitava1 -1
+expect brilho1 84
+expect brilho2 52
+expect ataque1 64
+expect origem1 3
+expect mudada 0
+# a cena 7: solo na camada 1 e nada nas 2 e 3
+tap FX
+wait 10
+expect timbre1 7
+expect timbre2 -1
+expect timbre3 -1
+expect timbre4 6
+# vai para a memoria nova no silencio, e fica; os objetos antigos nao mudam
+wait 14000
+expect store_writes >1
+le_objeto 6 testes/saida/nova_cenas.bin
+le_objeto 3 testes/saida/volta_estado.bin
+le_objeto 4 testes/saida/volta_cenas.bin
+reboot
+wait 600
+expect cena 6
+expect timbre1 7

@@ -24,12 +24,18 @@ def identidade():
     return f"SMK-37 Pro_{v['smk_id_prefix']}{v['id_suffix']}"
 
 
-STE2, STC2 = 0x32455453, 0x32435453
+STE3, STC3 = 0x33455453, 0x33435453
+SEM_TOM = -128
 
 
-def cena(*timbres, oit=(0, 0, 0, 0), nivel=(100, 80, 70, 60)):
+def som(*timbres, oit=(0, 0, 0, 0), nivel=(100, 80, 70, 60), reverb=(30, 40, 50, 60), ataque=64, origem=3, notas=(0, 127)):
     t = (*timbres, -1, -1, -1, -1)[:4]
-    return struct.pack("<BB8b12B", 1, 0, *t, *oit, *nivel, 64, 64, 64, 64, 30, 40, 50, 60)
+    return struct.pack("<8b40B", *t, *oit, *nivel, 64, 64, 64, 64, *reverb, *[ataque] * 4, *[64] * 4, *[origem] * 4, *[0] * 4,
+                       *[notas[0]] * 4, *[notas[1]] * 4, *[0] * 4)
+
+
+def cena(*timbres, tom=SEM_TOM, nome=b"", **k):
+    return struct.pack("<Bb12s10x", 1, tom, nome) + som(*timbres, **k)
 
 
 def registro(marca, versao, corpo):
@@ -38,14 +44,19 @@ def registro(marca, versao, corpo):
 
 def registros():
     """objetos guardados que uma versao nossa nunca escreveria, ou de outra versao"""
-    boa = cena(2, 4, nivel=(50, 60, 1, 1))
-    ruins = [cena(99), boa, cena(0, 4, oit=(0, 0, 9, 0)), *[cena(0)] * 5]     # 1: timbre 99; 3: oitava 9
-    (SAIDA / "cenas_ruins.bin").write_bytes(registro(STC2, 1, b"".join(ruins)))
-    (SAIDA / "cenas_curtas.bin").write_bytes(registro(STC2, 1, cena(4) + cena(5)))
-    (SAIDA / "cenas_longas.bin").write_bytes(registro(STC2, 7, b"".join([cena(1)] * 7 + [cena(5)]) + bytes(range(40))))
-    som = cena(0)[2:-1] + bytes([200])                                  # reverb 200: o som inteiro volta a fabrica
+    ruins = [cena(99), cena(2, 4, nivel=(50, 60, 1, 1), tom=-3, nome=b"Hino", ataque=90, origem=2, notas=(40, 90)), cena(0, 4, oit=(0, 0, 9, 0)),
+             cena(3, origem=0), cena(3, notas=(80, 20)), cena(3, tom=99), cena(3, ataque=128), cena(5)]
+    # 1: timbre 99; 3: oitava 9; 4: origem 0; 5: faixa ao contrario; 6: tom 99; 7: ataque 128
+    (SAIDA / "cenas_ruins.bin").write_bytes(registro(STC3, 1, b"".join(ruins)))
+    (SAIDA / "cenas_curtas.bin").write_bytes(registro(STC3, 1, cena(4) + cena(5)))
+    futuras = b"".join([cena(1)] * 7 + [cena(5)])
+    (SAIDA / "futuro_versao.bin").write_bytes(registro(STC3, 2, futuras))
+    (SAIDA / "futuro_maior.bin").write_bytes(registro(STC3, 1, futuras + bytes(range(40))))
+    (SAIDA / "futuro_enorme.bin").write_bytes(registro(STC3, 7, futuras + bytes(3000)))
+    (SAIDA / "futuro_marca.bin").write_bytes(registro(0x34435453, 1, bytes(700)))
+    (SAIDA / "futuro_estado.bin").write_bytes(registro(STE3, 9, som(6) + struct.pack("<4b8BHH", 5, 0, 0, 0, 1, 0, 1, 0, 2, 3, 255, 0, 600, 0) + bytes(2000)))
     aj = struct.pack("<4b8BHH", 3, 77, 0, 0, 9, 0, 1, 0, 2, 3, 2, 0, 600, 0)   # grave 77 e toque 9 nao existem
-    (SAIDA / "estado_ruim.bin").write_bytes(registro(STE2, 1, som + aj))
+    (SAIDA / "estado_ruim.bin").write_bytes(registro(STE3, 1, som(0, reverb=(200, 0, 0, 0)) + aj))   # reverb 200: o som inteiro volta a fabrica
 
 
 def roda(cmd, **k):
@@ -63,18 +74,41 @@ def roteiro(nome):
     return f
 
 
-def migra():
-    """as cenas da 0.1 e da 0.2 chegam inteiras, e os objetos antigos ficam como estavam"""
-    for v in ("01", "02"):
+def migra(vs, arq):
+    """as cenas de uma versao anterior (testes/dados, gravadas pelo simulador dela) chegam inteiras, e os objetos antigos
+    ficam como estavam"""
+    for v in vs:
         d = SAIDA / f"migra_{v}"
         d.mkdir(parents=True, exist_ok=True)
-        (d / "r.txt").write_text((AQUI / "app_migra.txt").read_text().replace("VV", v))
+        (d / "r.txt").write_text((AQUI / arq).read_text().replace("VV", v))
         r = roda([SIM, d / "r.txt", d])
         if r.returncode or "FAIL" in r.stdout:
             return False, v + "\n" + "\n".join(l for l in r.stdout.splitlines() if "FAIL" in l)
         for n in ("estado", "cenas"):
             if (SAIDA / f"volta_{n}.bin").read_bytes() != (AQUI / f"dados/{n}_{v}.bin").read_bytes():
                 return False, f"{v}: o objeto antigo ({n}) mudou"
+    if arq != "app_migra3.txt":
+        return True, ""
+    # valor por valor: as oito cenas e o estado
+    velho, novo = (AQUI / f"dados/cenas_{vs[-1]}.bin").read_bytes()[8:], (SAIDA / "nova_cenas.bin").read_bytes()[8:]
+    for i in range(8):
+        a, b = velho[i * 22:i * 22 + 22], novo[i * 72:i * 72 + 72]
+        if (a[0], a[2:]) != (b[0], b[24:44]) or b[1] != 128 or any(b[2:24]) or b[44:] != som(0)[20:]:
+            return False, f"cena {i + 1} mudou na passagem"
+    return True, ""
+
+
+def futuro():
+    """o que uma versao mais nova gravou nunca vira fabrica calado nem e gravado por cima"""
+    for n, obj, extra in (("versao", 6, "tap SEQ\nexpect timbre1 5\n"), ("maior", 6, "tap SEQ\nexpect timbre1 5\n"),
+                          ("enorme", 6, "tap SEQ\nexpect timbre1 5\n"), ("marca", 6, ""), ("estado", 5, "expect timbre1 6\nexpect tom 5\n")):
+        d = SAIDA / "futuro"
+        d.mkdir(parents=True, exist_ok=True)
+        a = SAIDA / f"futuro_{n}.bin"
+        (d / "r.txt").write_text((AQUI / "app_futuro.txt").read_text().replace("ARQ", str(a)).replace("OBJ", str(obj)).replace("EXTRA\n", extra))
+        r = roda([SIM, d / "r.txt", d])
+        if r.returncode or "FAIL" in r.stdout or (SAIDA / "futuro_depois.bin").read_bytes() != a.read_bytes():
+            return False, n + "\n" + "\n".join(l for l in r.stdout.splitlines() if "FAIL" in l)
     return True, ""
 
 
@@ -122,7 +156,8 @@ def gravador():
 
 
 TESTES = {
-    "toque": roteiro("toque"), "cenas": roteiro("cenas"), "memoria": roteiro("memoria"), "migra-0.1-0.2": migra, "usb": roteiro("usb"),
+    "toque": roteiro("toque"), "cenas": roteiro("cenas"), "memoria": roteiro("memoria"), "migra-0.1-0.2": lambda: migra(("01", "02"), "app_migra.txt"),
+    "migra-0.3-0.3.1": lambda: migra(("03", "031"), "app_migra3.txt"), "futuro": futuro, "usb": roteiro("usb"),
     "telas": roteiro("telas"), "som": roteiro("som"), "pitch": roteiro("pitch"), "dois": roteiro("dois"),
     "rodas": lambda: nosso("app_roda.c"), "audio": lambda: nosso("app_audio.c"), "copia": lambda: copia(), "bend": lambda: bend(),
     "host-usb": host_usb,

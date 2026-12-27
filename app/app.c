@@ -26,6 +26,10 @@ void app_ui_init(void)
     porta_inicia();
     controles_inicia();
     tela_tudo();
+    if (futuro) {
+        aviso("Memória de versão mais nova", "não vou gravar", AVISO_ALERTA);
+        painel.ate += 5000u;
+    }
 }
 
 /* entre um quadro e outro (e durante a procura do teclado USB, que segura o laco principal): os controles e uma faixa
@@ -60,7 +64,7 @@ int app_expect(const char *what, int *got)
         {"tela", &tela_atual, 0}, {"cena", &ajustes.cena, 0}, {"tom", &ajustes.tom, 1}, {"grave", &ajustes.eq[0], 1},
 {"banco", &ctl.banco, 0},
         {"porta", &porta.modo, 0}, {"toque", &ajustes.toque, 0},
-        {"canal", &ajustes.canal, 0}, {"pedal", &pedal_local, 0}, {"procurar", &ajustes.procurar, 0}, {"dois", &ajustes.dois, 0},
+        {"canal", &ajustes.canal, 0}, {"pedal", &pedal_local, 0}, {"procurar", &ajustes.procurar, 0}, {"dois", &ajustes.dois, 0}, {"futuro", &futuro, 0},
     };
     uint32_t i;
     for (i = 0; i < sizeof V / sizeof V[0]; i++)
@@ -71,7 +75,8 @@ int app_expect(const char *what, int *got)
     {
         static const struct { const char *n; const void *p; int tipo; } C[] = {   /* timbre1 .. timbre4, volume1 ... */
             {"timbre", som.timbre, 1}, {"oitava", som.oitava, 1}, {"volume", som.nivel, 0}, {"brilho", som.brilho, 0},
-            {"reverb", som.reverb, 0}};
+            {"reverb", som.reverb, 0}, {"ataque", som.ataque, 0}, {"solta", som.solta, 0}, {"origem", som.origem, 0},
+            {"curva", som.curva, 0}, {"nmin", som.nota_min, 0}, {"nmax", som.nota_max, 0}};
         uint32_t k = (uint32_t)strlen(what) - 1u, c = (uint32_t)(what[k] - '1');
         for (i = 0; c < NCAM && i < sizeof C / sizeof C[0]; i++)
             if (strlen(C[i].n) == k && !strncmp(what, C[i].n, k)) {

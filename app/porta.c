@@ -20,7 +20,7 @@ static void aviso(const char *a, const char *b, int tipo);   /* tela.c */
 static void tela_tudo(void);
 enum { AVISO_NORMAL, AVISO_ALERTA, AVISO_CAMADA };   /* CAMADA + n: na cor da camada n */
 static struct {                          /* o painel que aparece por cima da tela ao mexer num controle */
-    char titulo[40], valor[14];
+    char titulo[40], valor[20];
     int16_t barra, alvo;                 /* 0..127, -1 = sem */
     uint8_t cor;
     uint32_t ate;                        /* some neste instante (0: nao ha painel) */
