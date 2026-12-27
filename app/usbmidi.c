@@ -21,7 +21,9 @@ static struct {
     uint8_t cand_n;
     int8_t cand;
     uint32_t cand_t;
-    int32_t bend, mod;                   /* -8192 .. 8191; 0 .. 127 */
+    int16_t bend_c[16];                  /* as rodas de cada canal: -8192 .. 8191 */
+    uint8_t mod_c[16];
+    int32_t bend, mod;                   /* o que vale: a maior entre os canais que tocam */
 } um;
 
 static void usb_nota(int nota, int vel);  /* som.c */
@@ -34,6 +36,22 @@ static uint32_t usb_canais(void)         /* os que tocam agora, um bit por canal
     if (ajustes.canal != CANAL_AUTO)
         return 1u << (ajustes.canal - 1u);
     return 7u | (um.adotado >= 0 ? 1u << um.adotado : 0u);
+}
+
+static void usb_rodas(void)              /* um canal que perdeu a vez leva a roda dele embora */
+{
+    uint32_t c, ouve = usb_canais();
+    int32_t b = 0, m = 0;
+    for (c = 0; c < 16u; c++)
+        if (ouve >> c & 1u) {
+            int32_t x = um.bend_c[c];
+            if ((x < 0 ? -x : x) > (b < 0 ? -b : b))
+                b = x;
+            if (um.mod_c[c] > m)
+                m = um.mod_c[c];
+        }
+    um.bend = b;
+    um.mod = m;
 }
 
 static void usb_solta_canais(uint32_t canais, int com_pedal)   /* notas que so esses canais seguram */
@@ -54,10 +72,13 @@ static void usb_solta_canais(uint32_t canais, int com_pedal)   /* notas que so e
 
 static void usb_zera(void)               /* o cabo saiu, o canal mudou: nada fica preso, a sessao recomeca */
 {
+    uint32_t c;
     usb_solta_canais(0xFFFFu, 1);
     um.com_notas = 0;
     um.adotado = um.cand = -1;
     um.cand_n = um.ritmo = 0;
+    for (c = 0; c < 16u; c++)
+        um.bend_c[c] = um.mod_c[c] = 0;
     um.bend = um.mod = 0;
 }
 
@@ -112,7 +133,7 @@ static void usb_mensagem(uint32_t pkt, uint32_t ms)
     st &= 0xF0u;
     if (st == 0x90u && d2) {
         if (ajustes.canal == CANAL_AUTO)
-            usb_escuta(ch, ms);
+            usb_escuta(ch, ms), usb_rodas();
         if (!(usb_canais() & bit))
             return;
         if (!um.dono[d1])
@@ -132,6 +153,14 @@ static void usb_mensagem(uint32_t pkt, uint32_t ms)
         }
         return;
     }
+    if (st == 0xE0u || (st == 0xB0u && d1 == 1u)) {   /* guardadas mesmo de um canal que ainda nao toca */
+        if (st == 0xE0u)
+            um.bend_c[ch] = (int16_t)((int32_t)(d2 << 7 | d1) - 8192);
+        else
+            um.mod_c[ch] = (uint8_t)d2;
+        usb_rodas();
+        return;
+    }
     if (!(usb_canais() & bit))
         return;
     if (st == 0xB0u) {
@@ -140,8 +169,6 @@ static void usb_mensagem(uint32_t pkt, uint32_t ms)
             um.pedal = (uint16_t)(d2 >= 64u ? um.pedal | bit : um.pedal & ~bit);
             if (!antes != !um.pedal)
                 usb_pedal(um.pedal != 0);
-        } else if (d1 == 1u) {
-            um.mod = (int32_t)d2;
         } else if (d1 == 120u || d1 == 123u) {   /* all sound off / all notes off: as notas desse canal */
             usb_solta_canais(bit, d1 == 120u);
         } else if (d1 == 121u) {                 /* reset all controllers */
@@ -150,9 +177,8 @@ static void usb_mensagem(uint32_t pkt, uint32_t ms)
                 if (!um.pedal)
                     usb_pedal(0);
             }
-            um.bend = um.mod = 0;
+            um.bend_c[ch] = um.mod_c[ch] = 0;
+            usb_rodas();
         }
-    } else if (st == 0xE0u) {
-        um.bend = (int32_t)(d2 << 7 | d1) - 8192;
     }
 }

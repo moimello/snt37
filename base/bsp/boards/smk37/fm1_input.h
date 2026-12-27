@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
  * Copyright (C) 2026 M. Geisler (genkigenki/makkuro) (the M-Vave SMK-37)
- * Changed for SNT37 (2026-12-26): the wheels through a median of 3, as the faders */
+ * Changed for SNT37 (2026-12-27): the wheels through a median of 3, as the faders; a guard around fast moves of the
+ * pedal, which shares its converter and supply with the other sensors, and a measure of what it does to them */
 /* M-Vave SMK-37 input HAL (BOARD_SMK37: the build puts boards/smk37 on the include path in place of boards/fm1):
  * velocity keybed, buttons, encoders, button LEDs, pads, faders, wheels. It keeps the FM-1 header's main-loop API
  * (fm1_in.notes / buttons, fm1_input_init, fm1_input_tick, fm1_input_scan, fm1_enc_take, fm1_input_edges,
@@ -139,11 +140,16 @@ static volatile struct {
     uint16_t fad_acc[4];         /* faders: 0..1023 IIR */
     uint8_t fader[4];            /* 0..127 */
     uint16_t wheel[2], pedal, batt;   /* raw 0..1023 (mux C addresses 4, 5, 6, 7) */
+    uint8_t ped_seen;            /* the first pedal reading came */
+    uint8_t ped_ago;             /* analog cycles (2.4 ms) since the pedal last moved fast, held at 255 */
+    uint16_t ped_moves;          /* fast moves; and the furthest each sensor went from its place meanwhile: */
+    uint16_t ped_dev[3];         /* faders, wheels, pads (their untouched ones), raw counts */
     uint16_t whl_acc[2], whl_hist[2][2];   /* the wheels: x16 IIR, and the two readings before (a median of 3) */
     uint16_t fad_raw[4];         /* (debug: the last raw fader readings) */
     uint16_t fad_hist[4][2];     /* the two readings before: a median of 3 drops a lone spike */
     uint32_t adc_ok, adc_miss;   /* (debug: conversions read / not finished within a tick) */
     uint32_t frames;
+    uint32_t keys_t;             /* when the keybed was last looked at */
 } fm1_in;
 
 /* key events beyond the FM-1's 27 (keybed keys 0..4 and 32..36): key << 8 | velocity (0 = release) */
@@ -323,9 +329,13 @@ static void smk__key_event(uint32_t k, uint32_t vel)     /* vel 0 = release */
         fm1_in.keys &= ~((uint64_t)1u << k);
 }
 
+#define SMK_BLIND_US 5000u        /* frames come every 1600 */
+#define SMK_VEL_BLIND 80u
 static void smk__keys(uint32_t now)
 {
-    uint32_t k;
+    uint32_t k, gap = (now - fm1_in.keys_t) / FM1_TICKS_PER_US;
+    int blind = fm1_in.keys_t && gap > SMK_BLIND_US;      /* the scan was held up (a flash erase: 18 ms) */
+    fm1_in.keys_t = now | 1u;
     for (k = 0; k < FM1_NKEY; k++) {
         uint32_t s = smk__closed(SMK_KEYC[k][0]) | smk__closed(SMK_KEYC[k][1]) << 1, st = fm1_in.ks_stab[k];
         if (s == 2u)                                      /* contact 2 without 1: treat as 1 then 2 */
@@ -349,7 +359,8 @@ static void smk__keys(uint32_t now)
         if (s == 3u && st != 3u) {                        /* contact 2 made: the note, timed from contact 1 */
             uint32_t T = 10u + (now - fm1_in.ks_t1[k]) / (100u * FM1_TICKS_PER_US);   /* stock 0.1 ms frames */
             uint32_t x = T <= 0x3FEu ? 0x3FFu - T : 1u;
-            smk__key_event(k, smk_vel7(smk_curve(SMK_NPAD + k, x)));
+            /* struck while nobody looked: both contacts at once is not a hard hit, and a longer time not a soft one */
+            smk__key_event(k, blind ? SMK_VEL_BLIND : smk_vel7(smk_curve(SMK_NPAD + k, x)));
         }
         if (s == 1u && st == 3u)                          /* 3 -> 1: still down */
             continue;
@@ -462,10 +473,30 @@ static void smk__padq(uint32_t pad, uint32_t vel)     /* a pad hit (vel) or rele
     fm1_in.notes = fm1_in.knotes | fm1_in.pnotes;
 }
 
+/* The pedal's guard: it switches a line of the sensors' supply, so for a moment after a fast move the others may read
+ * wrong (reported on this keyboard; how much is what ped_dev measures). For SMK_PED_GUARD cycles the faders and the wheels keep
+ * their values, and a pad must be hit firmly, or stay pressed past the guard, to count. */
+#define SMK_PED_STEP 60u          /* a jump between two readings: a fast move */
+#define SMK_PED_GUARD 17u         /* 41 ms */
+#define SMK_PAD_FIRM 180u         /* above the baseline: a real hit, guard or not */
+FM1_INLINE uint32_t smk__guard(void) { return fm1_in.ped_moves && fm1_in.ped_ago < SMK_PED_GUARD; }
+static void smk__ped_dev(uint32_t i, uint32_t a, uint32_t b)
+{
+    uint32_t d = a > b ? a - b : b - a;
+    if (d > fm1_in.ped_dev[i])
+        fm1_in.ped_dev[i] = (uint16_t)d;
+}
+
 static void smk__pad(uint32_t p, uint32_t raw)
 {
     uint32_t base = fm1_in.pad_base[p], st = fm1_in.pad_st[p];
     fm1_in.pad_raw[p] = (uint16_t)raw;
+    if (smk__guard()) {
+        if (st < 0x80u)
+            smk__ped_dev(2, raw, base);
+        if (st == 0u && raw <= base + SMK_PAD_ON)
+            return;                                         /* (the baseline does not learn now) */
+    }
     if (st == 0u) {
         if (raw > base + SMK_PAD_ON) {
             fm1_in.pad_st[p] = 1;
@@ -482,6 +513,16 @@ static void smk__pad(uint32_t p, uint32_t raw)
             fm1_in.pad_peak[p] = (uint16_t)raw;
         if (++st < SMK_PAD_PEAKN) {
             fm1_in.pad_st[p] = (uint8_t)st;
+            return;
+        }
+        if (smk__guard() && fm1_in.pad_peak[p] < base + SMK_PAD_FIRM) {   /* the pedal's doing? it is gone after the guard */
+            if (raw < base + SMK_PAD_OFF)
+                fm1_in.pad_st[p] = 0;
+            return;
+        }
+        if (raw < base + SMK_PAD_OFF && fm1_in.pad_peak[p] < base + SMK_PAD_FIRM && fm1_in.ped_moves &&
+            fm1_in.ped_ago < SMK_PED_GUARD + 2u) {          /* (the guard ended with the pad already back) */
+            fm1_in.pad_st[p] = 0;
             return;
         }
         fm1_in.pad_st[p] = 0x80;
@@ -513,6 +554,10 @@ static void smk__analog(uint32_t slot, uint32_t raw)
         uint32_t f = SMK_FADMUX[a], h0 = fm1_in.fad_hist[f][0], h1 = fm1_in.fad_hist[f][1], m, v;
         int32_t acc = fm1_in.fad_acc[f];
         fm1_in.fad_raw[f] = (uint16_t)raw;
+        if (smk__guard()) {
+            smk__ped_dev(0, raw, (uint32_t)acc / 16u);
+            return;
+        }
         fm1_in.fad_hist[f][1] = (uint16_t)h0;
         fm1_in.fad_hist[f][0] = (uint16_t)raw;
         m = raw > h0 ? (h0 > h1 ? h0 : raw > h1 ? h1 : raw) : (raw > h1 ? raw : h0 > h1 ? h1 : h0);   /* median */
@@ -526,6 +571,10 @@ static void smk__analog(uint32_t slot, uint32_t raw)
     } else if (a < 6u) {
         uint32_t w = a - 4u, h0 = fm1_in.whl_hist[w][0], h1 = fm1_in.whl_hist[w][1], m;
         int32_t acc = fm1_in.whl_acc[w];
+        if (smk__guard()) {
+            smk__ped_dev(1, raw, (uint32_t)acc / 16u);
+            return;
+        }
         fm1_in.whl_hist[w][1] = (uint16_t)h0;
         fm1_in.whl_hist[w][0] = (uint16_t)raw;
         m = raw > h0 ? (h0 > h1 ? h0 : raw > h1 ? h1 : raw) : (raw > h1 ? raw : h0 > h1 ? h1 : h0);   /* as the faders' */
@@ -533,7 +582,17 @@ static void smk__analog(uint32_t slot, uint32_t raw)
         fm1_in.whl_acc[w] = (uint16_t)acc;
         fm1_in.wheel[w] = (uint16_t)((acc + 8) / 16);
     } else if (a == 6u) {
+        uint32_t was = fm1_in.pedal, d = raw > was ? raw - was : was - raw;
         fm1_in.pedal = (uint16_t)raw;
+        if (fm1_in.ped_ago < 255u)
+            fm1_in.ped_ago++;
+        if (d >= SMK_PED_STEP && fm1_in.ped_seen) {
+            fm1_in.ped_ago = 0;
+            fm1_in.ped_moves++;
+            if (!fm1_in.ped_moves)
+                fm1_in.ped_moves = 1;                       /* (0 means never) */
+        }
+        fm1_in.ped_seen = 1;
     } else {
         fm1_in.batt = (uint16_t)raw;
     }

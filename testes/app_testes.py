@@ -158,7 +158,9 @@ def gravador():
 TESTES = {
     "toque": roteiro("toque"), "cenas": roteiro("cenas"), "memoria": roteiro("memoria"), "migra-0.1-0.2": lambda: migra(("01", "02"), "app_migra.txt"),
     "migra-0.3-0.3.1": lambda: migra(("03", "031"), "app_migra3.txt"), "futuro": futuro, "usb": roteiro("usb"),
-    "telas": roteiro("telas"), "som": roteiro("som"), "pitch": roteiro("pitch"), "dois": roteiro("dois"),
+    "telas": roteiro("telas"), "som": roteiro("som"), "pitch": roteiro("pitch"), "canais": roteiro("canais"), "pedal": roteiro("pedal"),
+    "faders": roteiro("faders"), "sensores": lambda: base_simples("../../testes/app_sensores.c", ("bsp/chip", "bsp/boards/smk37"), ("-DBOARD_SMK37=1",)),
+    "fila": lambda: fila(), "dois": roteiro("dois"),
     "rodas": lambda: nosso("app_roda.c"), "audio": lambda: nosso("app_audio.c"), "copia": lambda: copia(), "bend": lambda: bend(),
     "host-usb": host_usb,
     "mapa-da-flash": lambda: compila_e_roda("tests/smk_flash_test.c", "smk_flash", SMK),
@@ -217,6 +219,11 @@ void plat_sysex_send(const uint8_t *, uint32_t); int plat_flash_read(uint32_t, v
     return r.returncode == 0, (r.stdout + r.stderr)[-800:]
 
 
+def fila():
+    (SAIDA / "plat_caiu.h").write_text(pedaco("device/plat_fm1.c", "int plat_usb_dropped(void)"), encoding="utf-8")
+    return base_simples("../../testes/app_fila.c", ("bsp/chip", "bsp/boards/smk37"), ("-DBOARD_SMK37=1", f"-I{SAIDA}"))
+
+
 def bend():
     exe = SAIDA / "app_bend"
     r = roda(["cc", "-O2", "-w", "-ffp-contract=off", "-Imotor", "-Ibase/include", "-o", exe, AQUI / "app_bend.c",
@@ -230,9 +237,9 @@ def bend():
     return r.returncode == 0, r.stdout
 
 
-def base_simples(f, incs=()):
-    exe = SAIDA / f[:-2]
-    r = roda([*CC, *[f"-I{BASE / i}" for i in incs], "-o", exe, BASE / "tests" / f, "-lm"])
+def base_simples(f, incs=(), mais=()):
+    exe = SAIDA / Path(f).stem
+    r = roda([*CC, *mais, *[f"-I{BASE / i}" for i in incs], "-o", exe, BASE / "tests" / f, "-lm"])
     if r.returncode:
         return False, r.stderr[-800:]
     r = roda([exe])

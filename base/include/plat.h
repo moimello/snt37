@@ -180,6 +180,12 @@ uint32_t plat_pad_hits(void);          /* SMK_PADS_OWN: pad presses since the la
 uint32_t plat_pads_held(void);         /* pads held, bit p = pad p (any layout) */
 int plat_fader(int i);                 /* fader 0..3: 0..127, -1 while the readings settle */
 int plat_wheels(int32_t *pitch, int32_t *modw);   /* 1 = new values: pitch -127..127 (0 at rest), mod 0..127 */
+/* (SNT37) the pedal moving fast may disturb the other analog readings: faders and wheels hold still and pads want a firm
+ * hit for ~40 ms (boards/smk37/fm1_input.h), and until PLAT_PEDAL_SETTLE they settle */
+#define PLAT_PEDAL_SETTLE 80u
+uint32_t plat_pedal_ago(void);         /* ms since the pedal last moved fast (1000: long ago, or never) */
+typedef struct { uint16_t fader, wheel, pad, moves; } plat_pedal_dev_t;   /* the furthest they strayed then, of 1023; moves */
+void plat_pedal_dev(plat_pedal_dev_t *d, int clear);
 void plat_wheel_raw(int32_t *raw, int32_t *centre);   /* the pitch wheel's reading and the rest learnt (a readout) */
 void plat_pad_rgb(int pad, uint8_t r, uint8_t g, uint8_t b);   /* pad p's light (with plat_pad_lights(1)) */
 void plat_pad_lights(int app);         /* 1: the app colours the pads (plat_pad_rgb); 0 (default): plat_lights shows

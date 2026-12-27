@@ -26,7 +26,8 @@ static struct {
     uint8_t pad_de, pad_tira;            /* qual pad; soltar tira a camada */
     uint8_t banco;                       /* faders: BANCO_* */
     int16_t fader[4];                    /* ultima posicao aceita, -1 = ainda nao leu */
-    uint8_t fader_valor[4], pego[4];
+    uint8_t fader_valor[4], pego[4];     /* pego: 0 solto, 1 o fader manda, 2 manda, mas ainda longe do valor */
+    uint8_t parou;                       /* o pedal acabou de se mexer: os faders estavam congelados */
 } ctl;
 
 enum { BANCO_VOLUME, BANCO_REVERB };
@@ -279,6 +280,19 @@ static void faders(void)
 {
     const char *oque = ctl.banco == BANCO_REVERB ? "Reverb" : "Volume";
     int i;
+    if (plat_pedal_ago() < PLAT_PEDAL_SETTLE) {
+        ctl.parou = 1;
+        return;
+    }
+    for (i = 0; ctl.parou && i < 4; i++) {   /* a leitura de agora vira a referencia, sem mexer no volume */
+        int pos = plat_fader(i), v = *fader_de((uint32_t)i);
+        if (pos < 0 || ctl.fader[i] < 0)
+            continue;
+        if (ctl.pego[i] && (pos - v > 1 || v - pos > 1))
+            ctl.pego[i] = 2;
+        ctl.fader[i] = (int16_t)pos;
+    }
+    ctl.parou = 0;
     for (i = 0; i < 4; i++) {
         int pos = plat_fader(i), ref = ctl.fader[i], v = *fader_de((uint32_t)i);
         if (pos < 0)
@@ -300,10 +314,19 @@ static void faders(void)
         ctl.fader[i] = (int16_t)pos;
         if (ctl.pego[i]) {
             char s[4] = {0};
-            *fader_de((uint32_t)i) = ctl.fader_valor[i] = (uint8_t)pos;
+            if (ctl.pego[i] == 2u) {     /* o volume anda com o fader, na proporcao do que falta, e chega nele aos poucos */
+                int passo = pos > ref ? pos - ref : ref - pos, n = pos < ref ? v * pos / ref : 127 - (127 - v) * (127 - pos) / (127 - ref);
+                n -= clamp(n - pos, -(passo + 1) / 2, (passo + 1) / 2);
+                if (n - pos <= 1 && pos - n <= 1)
+                    ctl.pego[i] = 1;
+                v = n;
+            }
+            if (ctl.pego[i] == 1u)
+                v = pos;
+            *fader_de((uint32_t)i) = ctl.fader_valor[i] = (uint8_t)v;
             mudou();
-            junta_num(s, sizeof s, pos * 100 / 127, 0);
-            mostra_cam((uint32_t)i, oque, s, pos, -1);
+            junta_num(s, sizeof s, v * 100 / 127, 0);
+            mostra_cam((uint32_t)i, oque, s, v, -1);
         } else {
             mostra_cam((uint32_t)i, oque, pos < v ? "suba" : "desça", pos, v);
         }
@@ -408,8 +431,12 @@ static void controles_le(void)
         cena_segura();
 }
 
-static void controles_tempo(void)        /* o que depende de segurar */
+static void controles_tempo(void)        /* o que depende de segurar, e o que o audio quer dizer */
 {
+    if (ped.aviso) {
+        aviso("Pedal", ped.aviso == 1u ? "repouso novo" : "como antes", AVISO_NORMAL);
+        ped.aviso = 0;
+    }
     if (ctl.t_globo && plat_ms() - ctl.t_globo >= 2000u) {
         ctl.t_globo = 0;
         porta_solta();
@@ -420,6 +447,10 @@ static void controles_tempo(void)        /* o que depende de segurar */
         na_causa.notas = na_causa.vozes = na_causa.troca = 0;
         no_pico.vozes = no_pico.notas = no_pico.vozes_max = no_pico.camadas = 0;
         no_pico.pct = 0;
+        {
+            plat_pedal_dev_t d;
+            plat_pedal_dev(&d, 1);
+        }
         aviso("Diagnóstico", "zerado", AVISO_NORMAL);
     }
     if (ctl.t_bt && tela_atual == TELA_AJUSTES && linha == AJ_FABRICA && plat_ms() - ctl.t_bt >= 3000u) {

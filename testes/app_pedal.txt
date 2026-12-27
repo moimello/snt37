@@ -1,0 +1,92 @@
+# F1: uma leitura errada sozinha (3 ms) nao solta as notas do pedal, nem prende as que estao sem ele
+wait 800
+pedal 60
+wait 20
+expect pedal 1
+tapbed 12 100
+wait 300
+expect vozes >0
+pedal 985
+wait 3
+expect pedal 1
+pedal 60
+wait 30
+expect pedal 1
+expect vozes >0
+pedal 985
+wait 12
+expect pedal 0
+wait 4000
+pedal 60
+wait 3
+pedal 985
+wait 3
+expect pedal 0
+wait 30
+expect pedal 0
+# F2: um pedal normalmente fechado encaixado com o aparelho ligado (le baixo com o pe fora): parado e em silencio, o
+# repouso e aprendido de novo
+tap REC
+wait 3000
+pedal 40
+wait 20
+expect pedal 1
+wait 28000
+expect pedal 1
+wait 2800
+expect pedal 0
+expect aviso 1
+# e passa a funcionar: aberto = embaixo
+tapbed 12 100
+pedal 985
+wait 20
+expect pedal 1
+pedal 40
+wait 20
+expect pedal 0
+# com som ou com tecla presa, nunca muda: um acorde de orgao segurado pelo pedal
+reboot
+pedal 985
+wait 800
+tappad 2
+tapbed 10
+wait 100
+pedal 60
+wait 20
+tapbed 12 100
+wait 90000
+expect pedal 1
+expect vozes >0
+pedal 985
+wait 20
+expect pedal 0
+wait 3000
+# um pe descansando meia hora no silencio, num pedal ja usado: sai antes de tocar, ou sai tocando, e nada fica preso
+pedal 60
+wait 200
+pedal 985
+wait 200
+pedal 60
+wait 200
+pedal 985
+wait 200
+pedal 60
+wait 200
+pedal 985
+wait 200
+pedal 60
+wait 55000
+expect pedal 1
+wait 10000
+expect pedal 0
+keybed 12 down
+wait 200
+pedal 985
+wait 20
+expect pedal 0
+keybed 12 up
+wait 4000
+expect vozes 0
+pedal 60
+wait 20
+expect pedal 1

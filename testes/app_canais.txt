@@ -1,0 +1,47 @@
+# F3: a roda do aparelho e a do teclado USB juntas nao passam do alcance (2 semitons)
+wait 5000
+usbkbd on YPT-380
+wait 500
+midi E0 7F 7F
+wheel pitch 127
+wait 20
+expect bend_centes 200
+midi E0 00 40
+wait 20
+expect bend_centes 200
+wheel pitch 0
+wait 20
+expect bend_centes 0
+# um canal adotado que perde a vez leva a roda dele embora
+usbkbd off
+wait 200
+usbkbd on OUTRO
+wait 500
+midi 9B 3C 64
+midi 8B 3C 00
+wait 600
+midi 9B 3E 64
+midi 8B 3E 00
+wait 600
+midi 9B 40 64
+midi 8B 40 00
+wait 600
+midi 9B 41 64
+midi 8B 41 00
+midi EB 7F 7F
+wait 20
+expect bend_centes >190
+midi 90 48 64
+wait 20
+expect bend_centes 0
+midi 80 48 00
+# rajada: 56 mensagens de uma vez saem na ordem e nada fica preso
+usbkbd off
+wait 200
+usbkbd on YPT-380
+wait 500
+rajada 28
+wait 3
+expect presas_usb >0
+wait 60
+expect presas_usb 0

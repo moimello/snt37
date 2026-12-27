@@ -117,6 +117,18 @@ uint64_t plat_keybed(void)
 uint64_t plat_keybed_hits(void) { return smk_keybed_edges(); }
 int plat_keybed_vel(int k) { return k >= 0 && k < (int)FM1_NKEY ? fm1_in.key_vel[k] : 0; }
 int plat_pedal_raw(void) { return fm1_in.pedal; }
+uint32_t plat_pedal_ago(void) { return !fm1_in.ped_moves || fm1_in.ped_ago == 255u ? 1000u : fm1_in.ped_ago * 12u / 5u; }
+void plat_pedal_dev(plat_pedal_dev_t *d, int clear)
+{
+    uint32_t k = fm1__lock();
+    d->fader = fm1_in.ped_dev[0];
+    d->wheel = fm1_in.ped_dev[1];
+    d->pad = fm1_in.ped_dev[2];
+    d->moves = fm1_in.ped_moves;
+    if (clear)
+        fm1_in.ped_dev[0] = fm1_in.ped_dev[1] = fm1_in.ped_dev[2] = fm1_in.ped_moves = 0;
+    fm1__unlock(k);
+}
 void plat_smk_pads(int layout)
 {
     smk_pad_grid = (uint8_t)(layout != SMK_PADS_PIANO);
@@ -160,6 +172,10 @@ int plat_wheels(int32_t *pitch, int32_t *modw)
 {
     if (fm1_in.frames < 300u)                    /* (the readings settle) */
         return 0;
+    if (plat_pedal_ago() < PLAT_PEDAL_SETTLE) {  /* the pedal just moved: the wheels keep their place and learn nothing */
+        whl_hold(fm1_ms);
+        return 0;
+    }
     return whl_step(fm1_in.wheel[0], fm1_in.wheel[1], fm1_ms, pitch, modw);
 }
 void plat_wheel_raw(int32_t *raw, int32_t *centre) { *raw = whl.raw; *centre = whl.centre; }
@@ -279,6 +295,13 @@ int plat_usb_dropped(void)
 {
     static uint8_t was;
     uint8_t now = (uint8_t)(usb_host_connected() || plat_usb_computer());
+    if (midi_in_overflow) {                      /* the queue filled and usb.c shut it: what is in it is a broken stream. */
+        uint32_t f = plat_lock();                /* Dropped, the queue open again, and the app lets go of the notes (SNT37) */
+        mi_r = mi_w;
+        midi_in_overflow = 0;
+        plat_unlock(f);
+        midi_usb_lost = 1;
+    }
     int gone = (was && !now) || midi_usb_lost;
     midi_usb_lost = 0;
     was = now;

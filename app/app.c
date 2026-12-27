@@ -7,6 +7,7 @@
 #include "letras.c"      /* letras e formas na faixa de tela */
 #include "estado.c"      /* o que esta tocando, as cenas, os ajustes, e como isso e guardado */
 #include "usbmidi.c"     /* de um teclado USB, so as notas do musico */
+#include "pedal.c"       /* o pedal: filtro e polaridade */
 #include "som.c"         /* o contexto do audio: teclas, pedal, rodas, USB e o motor */
 #include "copia.c"       /* a pagina le a flash, para guardar uma copia do aparelho */
 #include "porta.c"       /* de quem e a porta USB-C: do computador ou de um teclado */
@@ -94,6 +95,8 @@ int app_expect(const char *what, int *got)
         *got = (int)conta_notas;
     else if (!strcmp(what, "nucleos"))
         *got = 1 + plat_cpu2_on();
+    else if (!strcmp(what, "bend_centes"))   /* centesimos de semitom, o que o motor recebeu */
+        *got = (int)(bend_ultimo * 100.0f);
     else if (!strcmp(what, "bend"))          /* o que a roda manda ao motor, -127..127 */
         *got = roda_pitch;
     else if (!strcmp(what, "mudada"))
@@ -119,6 +122,14 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             store_len[atoi(a)] = 64;
             for (i = 0; i < 64u; i++)
                 store[atoi(a)][i] = (uint8_t)(i * 73u + 11u);
+        }
+        return 1;
+    }
+    if (!strcmp(cmd, "rajada")) {            /* rajada N: N notas ligadas e depois soltas, tudo de uma vez */
+        int i;
+        for (i = 0; i < 2 * atoi(a); i++) {
+            min_q[mi_w % MQ] = 0x09u | 0x90u << 8 | (uint32_t)(40 + i % atoi(a)) << 16 | (i < atoi(a) ? 100u : 0u) << 24;
+            min_port[mi_w++ % MQ] = PORT_USB;
         }
         return 1;
     }

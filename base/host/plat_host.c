@@ -131,6 +131,16 @@ void plat_smk_leds(uint32_t lit) { hsmk_led_lit = lit; }
 uint64_t plat_keybed(void) { return hsmk_bed; }
 int plat_keybed_vel(int k) { return k >= 0 && k < SMK_NKEYBED ? hsmk_bed_vel[k] : 0; }
 int plat_pedal_raw(void) { return hsmk_pedal; }
+static uint32_t hsmk_ped_t, hsmk_ped_n;
+static plat_pedal_dev_t hsmk_dev;               /* ("pedaldev F W P": what the readout shows) */
+uint32_t plat_pedal_ago(void) { return hsmk_ped_n && now_ms - hsmk_ped_t < 600u ? now_ms - hsmk_ped_t : 1000u; }
+void plat_pedal_dev(plat_pedal_dev_t *d, int clear)
+{
+    *d = hsmk_dev;
+    d->moves = (uint16_t)hsmk_ped_n;
+    if (clear)
+        memset(&hsmk_dev, 0, sizeof hsmk_dev), hsmk_ped_n = 0;
+}
 uint64_t plat_keybed_hits(void)
 {
     uint64_t h = hsmk_bed_hit;
@@ -144,7 +154,15 @@ uint32_t plat_pad_hits(void)
     return hsmk_layout == SMK_PADS_OWN ? h : 0u;
 }
 uint32_t plat_pads_held(void) { return hsmk_pads_held; }
-int plat_fader(int i) { return i >= 0 && i < 4 ? hsmk_fad[i] : -1; }
+int plat_fader(int i)
+{
+    static int held[4];
+    if (i < 0 || i > 3)
+        return -1;
+    if (plat_pedal_ago() >= 41u)                /* (the scan holds them meanwhile, as on the device) */
+        held[i] = hsmk_fad[i];
+    return held[i];
+}
 #include "wheels.c"
 static int hsmk_raw[2] = {-1, 0};               /* "wheelraw P M": the converter's readings, through the device's code */
 void plat_wheel_raw(int32_t *raw, int32_t *centre) { *raw = whl.started ? whl.raw : 535; *centre = whl.started ? whl.centre : 535; }
@@ -978,7 +996,14 @@ static int hsmk_cmd(const char *cmd, const char *a, const char *b, const char *c
         return 1;
     }
     if (!strcmp(cmd, "pedal")) {                 /* pedal RAW: the PEDAL jack's reading, 0..1023 */
+        int was = hsmk_pedal;
         hsmk_pedal = atoi(a) < 0 ? 0 : atoi(a) > 1023 ? 1023 : atoi(a);
+        if (hsmk_pedal - was >= 60 || was - hsmk_pedal >= 60)
+            hsmk_ped_t = now_ms, hsmk_ped_n++;
+        return 1;
+    }
+    if (!strcmp(cmd, "pedaldev")) {
+        hsmk_dev = (plat_pedal_dev_t){(uint16_t)atoi(a), (uint16_t)atoi(b), (uint16_t)atoi(c), 0};
         return 1;
     }
     if (!strcmp(cmd, "fader")) {

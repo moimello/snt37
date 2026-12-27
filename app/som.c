@@ -18,9 +18,9 @@ static uint8_t valendo_novo = 1;         /* o motor acabou de iniciar: manda tud
 static uint64_t teclas_antes;
 static uint32_t preso[2][4];             /* notas pedidas ao motor por origem, um bit por nota */
 static uint32_t conta_notas;
-static uint8_t pedal_local, pedal_repouso, pedal_aprendeu;   /* repouso: 1 = leitura alta com o pe fora */
+static uint8_t pedal_local;              /* o do proprio aparelho, embaixo */
 static int32_t roda_pitch, roda_mod;
-static float ganho;
+static float ganho, bend_ultimo;         /* semitons mandados ao motor */
 static volatile uint32_t ultimo_som;     /* ms da ultima tecla ou voz (para gravar so no silencio) */
 static struct { uint16_t notas, vozes; uint8_t troca; } bloco, na_causa;   /* este bloco; o da linha Causa do diagnostico */
 static uint32_t causa_n;                 /* o plat_audio_t.why_n ja visto */
@@ -75,8 +75,8 @@ static void som_inicia(void)
         um.dono[i] = 0;
     um.pedal = 0;
     usb_zera();
-    pedal_local = pedal_aprendeu = 0;
-    pedal_repouso = 1;
+    pedal_local = 0;
+    pedal_zera();
     roda_pitch = roda_mod = 0;
     ganho = 0.0f;
     curva_de = 255;
@@ -109,10 +109,12 @@ static void aplica(void)
         for (p = 0; p < 128; p++)
             um.dono[p] = 0;
         um.pedal = 0;
+        for (p = 0; p < 16; p++)
+            um.bend_c[p] = um.mod_c[p] = 0;
         um.bend = um.mod = 0;
         mt_pedal(0, 0);
         mt_pedal(1, 0);
-        pedal_local = 0;
+        pedal_local = ped.baixado = 0;
         mt_silencio();
     }
     for (p = 0; p < (int)NCAM; p++) {
@@ -166,24 +168,16 @@ static void le_teclas(void)
     teclas_antes = agora;
 }
 
-/* o pedal: a leitura alta e circuito aberto (nada ligado le ~985 de 1023). Automatico: a leitura do primeiro meio segundo
- * e a do pe fora, qualquer que seja a polaridade */
-static void le_pedal(void)
+static void le_pedal(uint32_t ms)
 {
-    int r = plat_pedal_raw(), baixado, repouso, limiar;
+    int r = plat_pedal_raw(), i, presas = teclas_antes != 0;
     if (r < 0)
         return;
-    if (pedal_aprendeu < 172u) {
-        pedal_aprendeu++;
-        pedal_repouso = r > 512;
-        return;
-    }
-    repouso = valendo.aj.pedal == PEDAL_ABERTO ? 1 : valendo.aj.pedal == PEDAL_FECHADO ? 0 : pedal_repouso;
-    limiar = repouso ? (pedal_local ? 600 : 420) : (pedal_local ? 420 : 600);   /* folga contra tremor */
-    baixado = repouso ? r < limiar : r > limiar;
-    if (baixado != pedal_local) {
-        pedal_local = (uint8_t)baixado;
-        mt_pedal(0, baixado);
+    for (i = 0; i < 4; i++)
+        presas |= preso[1][i] != 0;
+    if (pedal_passo(r, valendo.aj.pedal, !presas && !bloco.vozes && !bloco.notas, ms)) {
+        pedal_local = ped.baixado;
+        mt_pedal(0, pedal_local);
     }
 }
 
@@ -191,11 +185,16 @@ static void le_rodas(void)
 {
     float b, m;
     plat_wheels(&roda_pitch, &roda_mod);
-    b = ((float)roda_pitch / 127.0f + (float)um.bend / 8192.0f) * (float)valendo.aj.alcance;
+    b = (float)roda_pitch / 127.0f + (float)um.bend / 8192.0f;
+    b = (b > 1.0f ? 1.0f : b < -1.0f ? -1.0f : b) * (float)valendo.aj.alcance;   /* as duas juntas nao passam do alcance */
+    bend_ultimo = b;
     m = (float)(roda_mod > um.mod ? roda_mod : um.mod) / 127.0f;
     mt_bend(b);                          /* todo bloco: nada que o motor faca (panico, troca) deixa a roda para tras */
     mt_mod(m);
 }
+
+/* uma rajada de MIDI nao pode tomar o tempo do som: 56 mensagens num bloco custavam metade dele */
+#define MIDI_POR_BLOCO 12u
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
@@ -218,14 +217,17 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 no_pico.camadas += valendo.som.timbre[i] >= 0;
         }
     }
-    bloco.notas = bloco.troca = 0;
+    bloco.notas = bloco.troca = 0;       /* (bloco.vozes: as do bloco anterior, para o pedal) */
     aplica();
-    while (plat_midi_in(&pkt, 0))
-        usb_mensagem(pkt, ms);
-    if (caiu)
+    if (caiu) {                          /* a sessao acabou: o que ficou na fila nao vale mais, e nada fica preso */
+        while (plat_midi_in(&pkt, 0))
+            ;
         usb_zera();
+    }
+    for (i = 0; i < MIDI_POR_BLOCO && plat_midi_in(&pkt, 0); i++)   /* o resto espera o proximo, na ordem em que veio */
+        usb_mensagem(pkt, ms);
     le_teclas();
-    le_pedal();
+    le_pedal(ms);
     le_rodas();
     mt_render(lr, (int)n);
     bloco.vozes = (uint16_t)mt_vozes();

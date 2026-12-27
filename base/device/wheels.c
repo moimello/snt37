@@ -30,6 +30,13 @@ static int whl_past(uint32_t i, int past)
     return whl.beyond[i] >= 3;
 }
 
+/* the readings are not to be trusted now: standing still starts over, so nothing is learnt from them (SNT37) */
+static void whl_hold(uint32_t ms)
+{
+    if (whl.started)
+        whl.still_t = whl.ref_t = whl.move_t = ms;
+}
+
 /* one step (a few a hundredth of a second): 1 = *pitch or *modw changed; both are written either way */
 static int whl_step(int32_t p, int32_t m, uint32_t ms, int32_t *pitch, int32_t *modw)
 {

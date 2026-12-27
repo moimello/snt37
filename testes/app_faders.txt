@@ -1,0 +1,38 @@
+# F4: o pedal congela os faders por um instante. Na volta a leitura vira a referencia: nada de salto de volume
+wait 800
+fader 1 100
+wait 50
+fader 1 98
+wait 50
+fader 1 110
+wait 50
+expect volume2 110
+fader 1 100
+wait 50
+expect volume2 100
+pedal 60
+wait 5
+# o fader andou enquanto estava congelado (ou a leitura voltou noutro lugar)
+fader 1 91
+wait 200
+expect volume2 100
+# e volta a mandar sem pular: o volume anda com ele e o alcanca
+fader 1 89
+wait 20
+expect volume2 >94
+fader 1 80
+wait 20
+expect volume2 >79
+expect volume2 <94
+fader 1 60
+wait 20
+fader 1 40
+wait 20
+expect volume2 40
+pedal 985
+wait 200
+# parado, o pedal nao mexe em nada
+expect volume2 40
+fader 1 42
+wait 20
+expect volume2 42
