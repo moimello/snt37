@@ -39,15 +39,23 @@ static int32_t txt_larg(const letras_t *f, const char *s)
     return w;
 }
 
+#ifdef PLAT_HOST
+static uint32_t letras_faltaram;         /* os testes: um caractere pedido que a letra nao tem */
+#endif
+
 /* y e o topo das maiusculas */
 static int32_t txt(int32_t x, int32_t y, const letras_t *f, const char *s, uint16_t cor)
 {
     uint32_t r = cor >> 11, g = (cor >> 5) & 63u, b = cor & 31u;
     y += cv_oy - f->topo;
     while (*s) {
-        const letra_t *l = letra(f, cv_char(&s));
+        uint32_t c = cv_char(&s);
+        const letra_t *l = letra(f, c);
         int32_t i, j, passo;
         if (!l) {
+#ifdef PLAT_HOST
+            letras_faltaram += c != ' ';
+#endif
             x += f->espaco;
             continue;
         }
@@ -76,10 +84,20 @@ static int32_t txt(int32_t x, int32_t y, const letras_t *f, const char *s, uint1
 static void txt_dir(int32_t x, int32_t y, const letras_t *f, const char *s, uint16_t c) { txt(x - txt_larg(f, s), y, f, s, c); }
 static void txt_meio(int32_t x, int32_t y, const letras_t *f, const char *s, uint16_t c) { txt(x - txt_larg(f, s) / 2, y, f, s, c); }
 
-/* a maior letra em que o texto cabe */
+/* a maior letra em que o texto cabe e que tem todos os caracteres dele */
+static int txt_tem(const letras_t *f, const char *s)
+{
+    while (*s) {
+        uint32_t c = cv_char(&s);
+        if (c != ' ' && !letra(f, c))
+            return 0;
+    }
+    return 1;
+}
 static const letras_t *txt_cabe(const char *s, int32_t larg)
 {
-    return txt_larg(&LT_GRANDE, s) <= larg ? &LT_GRANDE : txt_larg(&LT_MEDIA, s) <= larg ? &LT_MEDIA : &LT_PEQUENA;
+    return txt_larg(&LT_GRANDE, s) <= larg && txt_tem(&LT_GRANDE, s) ? &LT_GRANDE
+         : txt_larg(&LT_MEDIA, s) <= larg && txt_tem(&LT_MEDIA, s) ? &LT_MEDIA : &LT_PEQUENA;
 }
 
 /* retangulo de cantos redondos */

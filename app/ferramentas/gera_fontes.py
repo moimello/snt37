@@ -6,7 +6,12 @@
   gera_fontes.py SAIDA.h
 
 Cada letra guarda so o retangulo que tem tinta (as grandes ficam ~40 % menores). O formato e lido por app/letras.c:
-linhas de cima para baixo, dois pontos por byte, o da esquerda no meio byte alto."""
+linhas de cima para baixo, dois pontos por byte, o da esquerda no meio byte alto.
+
+As letras de 45 e de 33 pontos so tem os caracteres que o app escreve com elas: os nomes dos timbres (do motor) e, na de 45,
+os titulos e valores dos avisos, lidos aqui do proprio codigo. Um texto novo entra sozinho; um caractere que nenhuma letra
+desenha faz a compilacao falhar."""
+import re
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -15,10 +20,48 @@ FONTES = Path(__file__).resolve().parents[2] / "base" / "assets" / "fonts"
 ACENTOS = "ÀÁÂÃÇÉÊÍÓÔÕÚÜàáâãçéêíóôõúü"
 LETRAS = "".join(map(chr, range(33, 127))) + "§ª°º·" + ACENTOS
 SEM_RAROS = "".join(c for c in LETRAS if c not in '"$%&\'*<=>?@[\\]^_`{|}~§#;')
+APP = Path(__file__).resolve().parents[1]
+ESCAPES = {"n": "\n", '"': '"', "\\": "\\", "0": "\0"}
+
+
+def cordas(c):
+    """as cordas de um pedaco de C, sem os comentarios"""
+    c = re.sub(r'("(?:[^"\\]|\\.)*")|/\*.*?\*/|//[^\n]*', lambda m: m.group(1) or " ", c, flags=re.S)
+    achou = re.findall(r'"((?:[^"\\]|\\.)*)"', c)
+    # so escapes simples e \\xNN (CP1252), que e como os nomes dos timbres podem vir
+    return [re.sub(r"\\x([0-9a-fA-F]{2})|\\(.)", lambda m: chr(int(m.group(1), 16)) if m.group(1) else ESCAPES[m.group(2)], s) for s in achou]
+
+
+def textos():
+    """(nomes dos timbres, textos que podem sair na letra de 45, todos os textos do app)"""
+    motor = "\n".join(p.read_text(encoding="utf-8") for p in sorted((APP / "som").glob("*.[ch]")))
+    m = re.findall(r"\bnomes\s*\[[^=;]*=\s*\{(.*?)\}\s*;", motor, re.S)
+    assert len(m) == 1, "nao achei a lista de nomes dos timbres no motor"
+    nomes = cordas(m[0])
+    assert len(nomes) == 8, nomes
+    grandes, todos = ["SNT37", "desligado", "0123456789+-% dB"], []
+    for f in ("controles.c", "porta.c", "tela.c", "app.c"):
+        c = (APP / f).read_text(encoding="utf-8")
+        c = re.sub(r"\n#ifdef PLAT_HOST\n.*?\n#e(?:ndif|lse)", "\n", c, flags=re.S)
+        c = re.sub(r"\n#include[^\n]*", "", c)
+        todos += cordas(c)
+        for ch in re.findall(r"\b(?:aviso|mostra|mostra_num|mostra_cam)\(.*?;", c, re.S):
+            grandes += cordas(ch)
+        for t in re.findall(r"\bTIT\[.*?;", c, re.S):
+            grandes += cordas(t)
+    return nomes, nomes + grandes, nomes + todos
+
+
+NOMES, GRANDES, TODOS = textos()
+sem_espaco = lambda ts: "".join(sorted(set("".join(ts)) - set(" \n\0")))
+falta = set(sem_espaco(TODOS)) - set(LETRAS)
+if falta:
+    sys.exit(f"gera_fontes.py: nenhuma letra desenha {sorted(falta)}")
+
 TAMANHOS = [                                      # nome no C, arquivo, altura em pontos, letras
     ("LT_ENORME", "Bold", 76, "0123456789+-"),
-    ("LT_GRANDE", "Bold", 45, SEM_RAROS),
-    ("LT_CAMADA", "Bold", 33, SEM_RAROS),
+    ("LT_GRANDE", "Bold", 45, sem_espaco(GRANDES)),
+    ("LT_CAMADA", "Bold", 33, sem_espaco(NOMES)),
     ("LT_MEDIA", "SemiBold", 27, SEM_RAROS + "%?<>"),
     ("LT_LISTA", "SemiBold", 21, SEM_RAROS + "%"),
     ("LT_PEQUENA", "SemiBold", 19, LETRAS),

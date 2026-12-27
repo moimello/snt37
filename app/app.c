@@ -95,6 +95,8 @@ int app_expect(const char *what, int *got)
         *got = (int)conta_notas;
     else if (!strcmp(what, "nucleos"))
         *got = 1 + plat_cpu2_on();
+    else if (!strcmp(what, "letras_faltam"))
+        *got = (int)letras_faltaram;
     else if (!strcmp(what, "bend_centes"))   /* centesimos de semitom, o que o motor recebeu */
         *got = (int)(bend_ultimo * 100.0f);
     else if (!strcmp(what, "bend"))          /* o que a roda manda ao motor, -127..127 */

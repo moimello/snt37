@@ -2,7 +2,7 @@
  * Copyright (C) 2026 autores do SNT37 */
 /* O painel, pensado para quem toca: trocar de som e um toque, e nada do que se usa tocando esta dentro de um menu.
  * O mapa completo, com o motivo de cada escolha, esta em docs/BOTOES.md. */
-enum { TELA_TOCAR, TELA_CENAS, TELA_AJUSTES, TELA_USB, TELA_SOBRE, TELA_TESTE, NTELAS };
+enum { TELA_TOCAR, TELA_CENAS, TELA_AJUSTES, TELA_USB, TELA_SOBRE, TELA_TESTE, TELA_TESTE2, NTELAS };
 enum { AJ_TOQUE, AJ_ALCANCE, AJ_PEDAL, AJ_PROCURAR, AJ_CANAL, AJ_LUZ, AJ_DOIS, AJ_FABRICA, NAJUSTES };
 static uint8_t tela_atual, linha;        /* linha: a dos ajustes */
 
@@ -423,7 +423,8 @@ static void controles_le(void)
         ctl.t_bt = plat_ms() | 1u;
     if ((sobe >> B_SAVE & 1u) && ctl.t_bt) {
         ctl.t_bt = 0;
-        vai(tela_atual == TELA_AJUSTES ? TELA_SOBRE : tela_atual == TELA_SOBRE ? TELA_TESTE : tela_atual == TELA_TESTE ? TELA_TOCAR : TELA_AJUSTES);
+        vai(tela_atual == TELA_AJUSTES ? TELA_SOBRE : tela_atual == TELA_SOBRE ? TELA_TESTE : tela_atual == TELA_TESTE ? TELA_TESTE2
+            : tela_atual == TELA_TESTE2 ? TELA_TOCAR : TELA_AJUSTES);
     }
     faders();
     knobs();
@@ -441,7 +442,7 @@ static void controles_tempo(void)        /* o que depende de segurar, e o que o 
         ctl.t_globo = 0;
         porta_solta();
     }
-    if (ctl.t_bt && tela_atual == TELA_TESTE && plat_ms() - ctl.t_bt >= 2000u) {
+    if (ctl.t_bt && tela_atual >= TELA_TESTE && plat_ms() - ctl.t_bt >= 2000u) {
         ctl.t_bt = 0;
         plat_audio_clear();
         na_causa.notas = na_causa.vozes = na_causa.troca = 0;

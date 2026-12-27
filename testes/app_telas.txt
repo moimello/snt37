@@ -67,6 +67,20 @@ wait 2100
 release SAVE
 wait 100
 expect tela 5
+pedaldev 23 4 61
+pedal 60
+wait 200
+tap SAVE
+wait 60
+expect tela 6
+shot 16d_sensores.png
+pedal 985
+wait 200
+press SAVE
+wait 2100
+release SAVE
+wait 100
+expect tela 6
 tap GLO
 wait 60
 shot 17_usb_procurando.png
@@ -140,3 +154,5 @@ wait 60
 tappad 9
 wait 80
 shot 41_nomes_longos.png
+# nenhuma tela pediu um caractere que a letra dela nao tem
+expect letras_faltam 0

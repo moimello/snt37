@@ -294,7 +294,7 @@ static void desenha_usb(void)
     txt(6, 34, txt_cabe(TIT[porta.modo], 228), TIT[porta.modo], cor);
     if (porta.modo == PORTA_TECLADO) {
         const char *n = plat_host_name();
-        txt(8, 88, txt_larg(&LT_MEDIA, n) <= 224 ? &LT_MEDIA : &LT_PEQUENA, n[0] ? n : "teclado MIDI", CLARO);
+        txt(8, 88, txt_larg(&LT_MEDIA, n) <= 224 && txt_tem(&LT_MEDIA, n) ? &LT_MEDIA : &LT_PEQUENA, n[0] ? n : "teclado MIDI", CLARO);
         junta(t, sizeof t, "Ouvindo ");
         if (ajustes.canal == CANAL_TODOS) {
             junta(t, sizeof t, "todos os canais");
@@ -330,22 +330,14 @@ static void desenha_usb(void)
 static void desenha_sobre(void)
 {
     static const char *const L[] = {
-        "Plataforma aberta (MPL-2.0):", "Charles Vestal, Leo Kuroshita,", "M. Geisler, Adrien Tibi,", "Kerem Kilic",
+        "Programação:", "Claude (Anthropic)", "Plataforma aberta (MPL-2.0):", "Charles Vestal, Leo Kuroshita,", "M. Geisler, Adrien Tibi,", "Kerem Kilic",
         "Piano: Alexander Holm,", "Salamander (CC BY 3.0)", "GPL-3.0; não é da M-VAVE"};
-    char t[24] = {0};
     uint32_t i;
     txt(6, 8, &LT_GRANDE, "SNT37", AMBAR);
     txt_dir(232, 21, &LT_MEDIA, APP_VERSION, CLARO);
     for (i = 0; i < sizeof L / sizeof L[0]; i++)
-        txt(8, 54 + (int32_t)i * 21 + (i >= 4u ? 5 : 0), &LT_PEQUENA, L[i], i && i < 4u ? CLARO : APAGADO);
-    junta(t, sizeof t, "Processador ");
-    junta_num(t, sizeof t, (int32_t)plat_cpu_pct(), 0);
-    junta(t, sizeof t, "%");
-    txt(8, 221, &LT_PEQUENA, t, APAGADO);
-    t[0] = 0;
-    junta(t, sizeof t, "falhas ");
-    junta_num(t, sizeof t, (int32_t)plat_xruns(), 0);
-    txt_dir(232, 221, &LT_PEQUENA, t, APAGADO);
+        txt(8, 50 + (int32_t)i * 20 + (i >= 2u ? 5 : 0) + (i >= 6u ? 5 : 0), &LT_PEQUENA, L[i],
+            i == 1u ? AMBAR : i > 2u && i < 6u ? CLARO : APAGADO);
 }
 
 /* -------------------------------------------------------- diagnostico --- */
@@ -354,10 +346,8 @@ static void desenha_teste(void)
 {
     static const char LETRA[8] = {'-', 'A', 'F', 'G', 'E'};   /* nada, alivio, falha, gravacao, espera (AUDIO_*) */
     plat_audio_t a;
-    int32_t bruto, centro;
     char t[40];
     plat_audio(&a);
-    plat_wheel_raw(&bruto, &centro);
     txt(8, 6, &LT_MEDIA, "Diagnóstico", AMBAR);
     txt_dir(232, 6, &LT_MEDIA, APP_VERSION, CLARO);
 #define LINHA(y, rotulo) txt(8, y, &LT_LISTA, rotulo, APAGADO); t[0] = 0
@@ -414,6 +404,49 @@ static void desenha_teste(void)
     junta_num(t, sizeof t, (int32_t)a.write_ms, 0);
     junta(t, sizeof t, " ms");
     txt_dir(232, 141, &LT_LISTA, t, CLARO);
+    if (futuro) {
+        LINHA(167, "Memória");
+        txt_dir(232, 167, &LT_LISTA, "versão nova", ALERTA);
+    }
+    txt(8, 221, &LT_PEQUENA, "Segure BT: zera", AMBAR);
+    t[0] = 0;                            /* nucleos: 1; 2; ou 1 e por que o segundo saiu */
+    junta(t, sizeof t, plat_cpu2_on() ? "2 núcl." : "1 núcl.");
+    if (dois_pedido && !plat_cpu2_on()) {
+        junta(t, sizeof t, " E");
+        junta_num(t, sizeof t, plat_cpu2_gave_up(), 0);
+    }
+    txt_dir(232, 221, &LT_PEQUENA, t, APAGADO);
+}
+
+/* os sensores: a calibracao de fabrica e o que o pedal faz com os outros. Desvio: o mais longe que um fader, uma roda ou um
+ * pad parado foi da leitura dele (de 0 a 1023) nos 40 ms depois de uma pisada */
+static void desenha_teste2(void)
+{
+    plat_pedal_dev_t d;
+    int32_t bruto, centro;
+    char t[40];
+    plat_pedal_dev(&d, 0);
+    plat_wheel_raw(&bruto, &centro);
+    txt(8, 6, &LT_MEDIA, "Sensores", AMBAR);
+    txt_dir(232, 6, &LT_MEDIA, APP_VERSION, CLARO);
+    LINHA(37, "Calibração");
+    junta(t, sizeof t, plat_calibration() ? "ok" : "padrão");
+    txt_dir(232, 37, &LT_LISTA, t, plat_calibration() ? CLARO : ALERTA);
+    LINHA(63, "Pedal, repouso");
+    junta_num(t, sizeof t, plat_pedal_raw(), 0);
+    junta(t, sizeof t, ped.repouso ? ", alto" : ", baixo");
+    txt_dir(232, 63, &LT_LISTA, t, CLARO);
+    LINHA(89, "Pisadas");
+    junta_num(t, sizeof t, d.moves, 0);
+    txt_dir(232, 89, &LT_LISTA, t, CLARO);
+    LINHA(115, "Desvio: fader, roda");
+    junta_num(t, sizeof t, d.fader, 0);
+    junta(t, sizeof t, ", ");
+    junta_num(t, sizeof t, d.wheel, 0);
+    txt_dir(232, 115, &LT_LISTA, t, AMBAR);
+    LINHA(141, "Desvio: pad");
+    junta_num(t, sizeof t, d.pad, 0);
+    txt_dir(232, 141, &LT_LISTA, t, AMBAR);
     LINHA(167, "Roda, repouso");
     junta_num(t, sizeof t, bruto, 0);
     junta(t, sizeof t, ", ");
@@ -426,13 +459,6 @@ static void desenha_teste(void)
     txt_dir(232, 193, &LT_LISTA, t, CLARO);
 #undef LINHA
     txt(8, 221, &LT_PEQUENA, "Segure BT: zera", AMBAR);
-    t[0] = 0;                            /* nucleos: 1; 2; ou 1 e por que o segundo saiu */
-    junta(t, sizeof t, plat_cpu2_on() ? "2 núcl." : "1 núcl.");
-    if (dois_pedido && !plat_cpu2_on()) {
-        junta(t, sizeof t, " E");
-        junta_num(t, sizeof t, plat_cpu2_gave_up(), 0);
-    }
-    txt_dir(232, 221, &LT_PEQUENA, t, APAGADO);
 }
 
 /* o controle em que se mexeu, grande, por cima de qualquer tela */
@@ -468,7 +494,7 @@ static void tela_passo(void)
         static uint8_t ped, mudada;
         static uint32_t s;
         uint8_t p = pedal_local || um.pedal, m = (uint8_t)(cenas_por_gravar() << 1);
-        if (p != ped || m != mudada || (tela_atual >= TELA_SOBRE && plat_ms() - s > (tela_atual == TELA_TESTE ? 250u : 500u)) ||
+        if (p != ped || m != mudada || (tela_atual >= TELA_SOBRE && plat_ms() - s > (tela_atual >= TELA_TESTE ? 250u : 500u)) ||
             (tela_atual == TELA_USB && plat_ms() - s > 500u))
             tela_tudo(), ped = p, mudada = m, s = plat_ms();
     }
@@ -485,6 +511,7 @@ static void tela_passo(void)
         case TELA_USB: desenha_usb(); break;
         case TELA_SOBRE: desenha_sobre(); break;
         case TELA_TESTE: desenha_teste(); break;
+        case TELA_TESTE2: desenha_teste2(); break;
         default: desenha_tocar(); break;
         }
         if (painel.ate)
