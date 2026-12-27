@@ -111,6 +111,8 @@ MT_GRANDE static Parcial pc[PARCIAIS];
 static struct {
     int8_t oitava, timbre;
     float nivel, brilho, reverb;
+    float ata, sol;                  /* tempo de ataque e de soltura, vezes o do timbre */
+    uint8_t origem, curva;
     int8_t canal;
 } pt[MT_PARTES];
 static struct {
@@ -1836,6 +1838,10 @@ void mt_nivel(int p, float v) { if (p >= 0 && p < MT_PARTES) pt[p].nivel = m_lim
 void mt_oitava(int p, int o) { if (p >= 0 && p < MT_PARTES) pt[p].oitava = (int8_t)(o < -3 ? -3 : o > 3 ? 3 : o); }
 void mt_brilho(int p, float v) { if (p >= 0 && p < MT_PARTES) pt[p].brilho = m_lim(v, 0.0f, 1.0f); }
 void mt_reverb(int p, float v) { if (p >= 0 && p < MT_PARTES) pt[p].reverb = m_lim(v, 0.0f, 1.0f); }
+void mt_ataque(int p, float v) { if (p >= 0 && p < MT_PARTES) pt[p].ata = m_exp2(6.0f * (m_lim(v, 0.0f, 1.0f) - 0.5f)); }
+void mt_solta(int p, float v) { if (p >= 0 && p < MT_PARTES) pt[p].sol = m_exp2(6.0f * (m_lim(v, 0.0f, 1.0f) - 0.5f)); }
+void mt_origem(int p, int q) { if (p >= 0 && p < MT_PARTES) pt[p].origem = (uint8_t)(q & MT_DE_AMBAS); }
+void mt_curva(int p, int c) { if (p >= 0 && p < MT_PARTES) pt[p].curva = (uint8_t)(c < 0 || c >= MT_CURVAS ? MT_CURVA_IGUAL : c); }
 void mt_tom(int s) { gm.tom = s < -24 ? -24 : s > 24 ? 24 : s; }
 void mt_bend(float s)
 {
@@ -1968,6 +1974,9 @@ void mt_inicia(const uint8_t *banco, uint32_t tamanho)
         pt[i].nivel = 0.8f;
         pt[i].brilho = 0.5f;
         pt[i].reverb = 0.5f;
+        pt[i].ata = pt[i].sol = 1.0f;
+        pt[i].origem = MT_DE_AMBAS;
+        pt[i].curva = MT_CURVA_IGUAL;
     }
     gm.bend = gm.benda = gm.folga = 1.0f;
     roda_bend = 0.0f;

@@ -11,10 +11,17 @@ void mt_inicia(const uint8_t *banco, uint32_t tamanho);          /* banco: o arq
 int  mt_timbres(void);
 const char *mt_nome(int timbre);                                 /* CP1252, ate 11 caracteres */
 void mt_parte(int parte, int timbre);                            /* -1: parte desligada; notas presas terminam no som antigo */
-void mt_nivel(int parte, float v);                               /* 0..1, ganho linear */
+void mt_nivel(int parte, float v);                               /* 0..1, ganho linear; em 0 a camada nao cria notas novas */
 void mt_oitava(int parte, int oitavas);                          /* vale para notas novas */
 void mt_brilho(int parte, float v);                              /* 0..1, 0,5 = original */
 void mt_reverb(int parte, float v);
+/* Por camada, para notas novas. O valor neutro (o que mt_inicia deixa) soa igual a nao chamar. */
+void mt_ataque(int parte, float v);                              /* 0..1; 0,5 = o do timbre; 0 = oito vezes mais curto; 1 = oito vezes mais longo */
+void mt_solta(int parte, float v);                               /* 0..1; 0,5 = o do timbre; o tempo que a nota leva para sumir, na mesma escala */
+enum { MT_DE_SMK = 1, MT_DE_USB = 2, MT_DE_AMBAS = 3 };
+void mt_origem(int parte, int quais);                            /* de que teclado a camada toca; neutro: MT_DE_AMBAS */
+enum { MT_CURVA_IGUAL, MT_CURVA_LEVE, MT_CURVA_PESADA, MT_CURVA_FIXA, MT_CURVAS };
+void mt_curva(int parte, int curva);                             /* como a camada responde a forca; neutro: MT_CURVA_IGUAL. Fixa: sempre 100 */
 void mt_tom(int semitons);
 void mt_eq(float grave, float medio, float agudo);               /* dB */
 void mt_nota(int origem, int nota, int vel);                     /* vel 0: solta; origem 0 = SMK-37, 1 = teclado USB: a mesma nota nas duas nao se corta */
