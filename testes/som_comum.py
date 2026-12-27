@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 autores do SNT37
 """Compila o motor para o computador e o oferece ao Python: usado por todos os testes de som e pela demonstracao."""
-import ctypes as C, os, subprocess, tempfile, wave
+import ctypes as C, os, re, subprocess, tempfile, wave
 from pathlib import Path
 import numpy as np
 from scipy.signal import lfilter
@@ -12,20 +12,32 @@ PIANO, ELETRICO, ORGAO, METAIS, ARCOS, PAD, SINO, SOLO = range(8)
 CURTO = ["piano", "eletrico", "orgao", "metais", "arcos", "pad", "sino", "solo"]
 
 
-def abre(extra=(), banco=None):
-    so = Path(tempfile.mkdtemp()) / "motor.so"
-    subprocess.run(["gcc", "-std=c99", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Wdouble-promotion", "-Werror",
-                    "-shared", "-fPIC", "-DMT_CONTA", *extra, str(RAIZ / "motor/motor.c"), "-o", str(so)], check=True)
+def abre(extra=(), banco=None, motor=None, folga=False):
+    """compila e carrega. motor: pasta de outra versao; folga: sem limite de processador nem de vozes (a referencia do que nao falta)"""
+    d = Path(tempfile.mkdtemp()); m_ = d / "motor"
+    subprocess.run(["cp", "-r", str(motor or RAIZ / "motor"), str(m_)], check=True)
+    if folga:
+        f = m_ / "motor.c"; t = f.read_text(); t = re.sub(r"#define VOZES \d+", "#define VOZES 240", t); t = re.sub(r"#define PARTOS \d+", "#define PARTOS 200", t); f.write_text(t)
+        extra = [*extra, "-DMT_ORCAMENTO=9999999"]
+    (d / "olho.c").write_text((RAIZ / "testes/som_olho.c").read_text())
+    so = d / "motor.so"
+    subprocess.run(["gcc", "-std=c99", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Wdouble-promotion", "-Werror", "-Wno-error=unused-function",
+                    "-shared", "-fPIC", "-DMT_CONTA", *extra, "-I", str(m_), str(d / "olho.c"), "-o", str(so)], check=True)
     m = C.CDLL(str(so))
     m.mt_nome.restype = C.c_char_p
-    for f in ("mt_nivel", "mt_brilho", "mt_reverb"):
-        getattr(m, f).argtypes = [C.c_int, C.c_float]
+    for f in ("mt_nivel", "mt_brilho", "mt_reverb", "mt_ataque", "mt_solta"):
+        if hasattr(m, f): getattr(m, f).argtypes = [C.c_int, C.c_float]
     m.mt_eq.argtypes = [C.c_float] * 3
     m.mt_bend.argtypes = m.mt_mod.argtypes = [C.c_float]
     m.banco = (RAIZ / "motor/banco.bin").read_bytes() if banco is None else banco
     m.b32 = (C.c_uint32 * (len(m.banco) // 4 + 1)).from_buffer_copy(m.banco + bytes(8 - len(m.banco) % 4))
     inicia(m)
     return m
+
+
+def soando(m, p):
+    """as notas que a camada p ainda toca, presas ou no pedal"""
+    b = (C.c_uint8 * 256)(); return sorted(b[:m.olho_soando(p, b)])
 
 
 def inicia(m):

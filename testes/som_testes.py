@@ -272,6 +272,29 @@ rende(m, .4); v = m.mt_vozes()
 for k in (48, 60, 67, 72): m.mt_nota(0, k, 0)
 rende(m, 6); ok("fila: troca de cena no meio", v >= 12 and m.mt_vozes() == 0, f"{v} de 16 vozes no som antigo, no fim {m.mt_vozes()}")
 
+# 16c. ajustes por camada: neutro igual a nao chamar; ataque, soltura, origem e curva
+for f_ in ("mt_ataque", "mt_solta"): getattr(m, f_).argtypes = [C.c_int, C.c_float]
+def ajuste(t, f=None, solta=1.):
+    zera(m, t, reverb=0)
+    if f: f()
+    return toca(m, notas([(.05, solta, 60, 80)]), solta + 1.5)
+def neutro(): [getattr(m, n_)(p, v_) for p in range(4) for n_, v_ in (("mt_ataque", .5), ("mt_solta", .5), ("mt_origem", 3), ("mt_curva", 0))]
+def comeco(x): return db(rms(x[int(.05 * FS):int(.13 * FS)]) / rms(x))
+def cai(x): return rms(x[int(1.12 * FS):int(1.3 * FS)]) / rms(x[int(.95 * FS):int(1.04 * FS)])
+for t in range(8):
+    a = ajuste(t); b = ajuste(t, neutro); la = comeco(ajuste(t, lambda: m.mt_ataque(0, 1.))); lo, cu = cai(ajuste(t, lambda: m.mt_solta(0, 1.))), cai(ajuste(t, lambda: m.mt_solta(0, 0.)))
+    ok(f"ajustes {CURTO[t]}", abs(a - b).max() == 0 and (t == ORGAO or (la < comeco(a) - 2 and lo > cai(a) * 1.2 and cu <= cai(a) * 1.02)), f"neutro identico; os primeiros 80 ms: {comeco(a):.0f} dB, com ataque longo {la:.0f}; 0,1 a 0,3 s depois de soltar: curta {db(cu):.0f}, normal {db(cai(a)):.0f}, longa {db(lo):.0f} dB" + (" (no orgao os contatos nao mudam)" if t == ORGAO else ""))
+zera(m, PIANO, PAD); m.mt_origem(0, 1); m.mt_origem(1, 2); m.mt_nota(0, 60, 90); m.mt_nota(1, 72, 90); rende(m, .1)
+ok("origem por camada", (soando(m, 0), soando(m, 1)) == ([60], [72]), f"piano so do SMK {soando(m, 0)}, pad so do USB {soando(m, 1)}")
+fz = {}
+for cv in range(4):
+    fz[cv] = []
+    for vel in (30, 120): zera(m, PIANO, reverb=0); m.mt_curva(0, cv); fz[cv].append(lufs(toca(m, notas([(0, 1, 60, vel)]), 1.)))
+ok("curva por camada", fz[1][0] > fz[0][0] + 2 and fz[2][0] < fz[0][0] - 2 and abs(fz[3][0] - fz[3][1]) < .1, "piano com forca 30 e 120, LUFS: " + "; ".join(f"{n_} {a_:.0f} {b_:.0f}" for n_, (a_, b_) in zip(("igual", "leve", "pesada", "fixa"), fz.values())))
+zera(m, SOLO, PAD, reverb=0); m.mt_nota(0, 60, 90); rende(m, .3); m.mt_nota(0, 72, 90); m.mt_nota(0, 72, 0); rende(m, .5); q = soando(m, 0); m.mt_nota(0, 60, 0); rende(m, 5)
+ok("solo na fila", q == [60] and m.mt_vozes() == 0, f"re tocada curtissima sobre do presa: volta para {q}, no fim {m.mt_vozes()}")
+m.mt_bend(float("nan")); m.mt_nota(0, 60, 90); x = rende(m, .3); m.mt_bend(0.); ok("bend invalido", np.isfinite(x).all() and abs(x).max() < 1, "nao e numero: vira o limite"); m.mt_nota(0, 60, 0); rende(m, 3)
+
 # 17. dois nucleos: falso, que faz na hora; que recusa; que perde
 RO = C.CFUNCTYPE(C.c_int, C.CFUNCTYPE(None, C.c_uint32), C.c_uint32); ES = C.CFUNCTYPE(C.c_int)
 def com(ro, es, ns):
