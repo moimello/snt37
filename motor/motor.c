@@ -1283,6 +1283,10 @@ static void canal_quadro(Faixa *q, int ic)
         for (l = 0; l < q->nv; l++)
             if (vz[q->lista[l]].canal == ic)
                 vz[q->lista[l]].estado = V_LIVRE;
+        if (c->grav < 0 && (t == T_SINO || t == T_PIANO))  /* os parciais saem com as vozes: orfaos, soariam na proxima dona da voz */
+            for (l = 0; l < par_topo; l++)
+                if (pc[l].voz >= 0 && vz[pc[l].voz].estado == V_LIVRE)
+                    pc[l].voz = -1;
         c->ativo = 0;
     }
 }
@@ -1682,6 +1686,19 @@ static int toca(int ic, int p, int origem, int tecla, int nota, float vel)
     n = censo.presas[ic];
     i = voz_vaga();
     v = &vz[i];
+    if (v->estado != V_LIVRE) {                            /* tomada de quem ainda saia: deixa a corrente do canal antigo antes de entrar noutra */
+        int8_t *e = &censo.cabeca[v->canal];
+        while (*e >= 0 && *e != i)
+            e = &censo.prox[*e];
+        if (*e == i)
+            *e = censo.prox[i];
+        if (v->estado != V_CORTADA) {
+            censo_muda(i, -1);
+            censo.carga[cn[v->canal].faixa] -= custo_de(v);
+            censo.vivas--;
+        }
+        censo.sujo |= 1u << v->canal;
+    }
     v->estado = V_PRESA;
     v->canal = (uint8_t)ic;
     v->origem = (uint8_t)origem;
