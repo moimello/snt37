@@ -427,7 +427,7 @@ static void estado_guarda_quando_quieto(void)
     static reg_estado_t visto;
     reg_estado_t e;
     static uint8_t erro;
-    if (ctl.cena >= 0 || !silencio_ms(1200u) || (erro && plat_ms() - t_erro < 30000u))
+    if (ctl.cena >= 0 || copia_andando() || !silencio_ms(1200u) || (erro && plat_ms() - t_erro < 30000u))
         return;
     if (cenas_por_gravar()) {
         reg_cenas_t c;

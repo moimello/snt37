@@ -9,6 +9,10 @@
   window.setTimeout = (f, ms = 0, ...a) => st0(f, ms / 25, ...a);  // o relogio da pagina 25 vezes mais rapido
   const flash = new Uint8Array(0x100000);
   for (let i = 0, x = 12345; i < flash.length; i++) { x = (x * 1103515245 + 12345) >>> 0; flash[i] = x >>> 16; }
+  // o registro de calibracao: 53 curvas de cinco pontos crescentes e a marca (cfg.semTrim: estragado)
+  for (let i = 0; i < 53; i++) for (let j = 0; j < 5; j++) { const v = 40 + i + 200 * j; flash[0xC1008 + i * 10 + 2 * j] = v & 255; flash[0xC1009 + i * 10 + 2 * j] = v >> 8; }
+  [..."trimdat\0"].forEach((c, i) => { flash[0xC1224 + i] = c.charCodeAt(0); });
+  if (cfg.semTrim) flash[0xC1224] ^= 1;
   for (let i = 0xBB000; i < 0xC0000; i++) flash[i] = 0xFF;    // a area de preparo, vazia
   const ap = window.__ap = { flash, antes: flash.slice(), id: cfg.identidade, pedidos: 0, atualizacoes: 0, fora: [], fases: [], gravados: [] };
 
@@ -40,6 +44,17 @@
     if (b.length === 6 && b[1] === 0x22 && b[2] === 0x24 && b[3] === 0x35 && b[4] === 0x7F) {
       ap.atualizacoes++;
       if (!ap.rodando) { ap.rodando = true; st0(sessao, 0); }
+      return;
+    }
+    if (b[1] === 0x7D) {                                      // a copia: responde app/copia.c, compilado (site_testes.py)
+      ap.copias = (ap.copias || 0) + 1;
+      if (cfg.cortaCopia && ap.copias === cfg.cortaCopia) { some(); return; }
+      if (cfg.perde && ap.copias % cfg.perde === 0) return;   // mensagens que se perdem ou chegam tortas
+      window.__copia(b).then((r) => {
+        if (!r) return;
+        if (cfg.torce && ap.copias % cfg.torce === 0) r[20 % r.length] ^= 1;
+        if (presente && entrada.onmidimessage) entrada.onmidimessage({ data: new Uint8Array(r) });
+      });
       return;
     }
     const d = unpack(b.slice(1, -1));

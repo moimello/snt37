@@ -5,15 +5,21 @@
 
   python3 site/monta.py [--teste] && python3 testes/site_testes.py        (precisa de playwright e do Chrome)"""
 import base64
+import ctypes
 import functools
+import hashlib
 import http.server
 import json
+import re
 import struct
+import subprocess
 import sys
 import threading
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+
+import app_testes
 
 AQUI = Path(__file__).resolve().parent
 PUB = AQUI.parent / "site/publicar"
@@ -46,7 +52,21 @@ class Mudo(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Copia:
+    """app/copia.c compilado aqui: quem responde a pagina e o codigo do aparelho"""
+    def __init__(self):
+        so = SAIDA / "copia.so"
+        subprocess.run(["cc", "-O2", "-w", "-shared", "-fPIC", "-DBIBLIOTECA", *map(str, app_testes.copia_fontes()), "-o", str(so)], check=True, cwd=AQUI.parent)
+        self.c = ctypes.CDLL(str(so))
+        self.buf = ctypes.create_string_buffer(512)
+
+    def pergunta(self, b):
+        n = self.c.lib_sysex(bytes(b), len(b), self.buf)
+        return list(self.buf.raw[:n]) if n > 0 else None
+
+
 def main():
+    lib = Copia()
     fb = flash_bin()
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Mudo, directory=str(PUB)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -110,15 +130,16 @@ def main():
         conecta(pg, "Já instalado")
         pg.close()
 
-        # por cima da 0.1, da 0.2 e da 0.3
-        for ident, espera in (("SMK-37 Pro_370100", "SNT37 0.1"), ("SMK-37 Pro_370102", "SNT37 0.2"), ("SMK-37 Pro_370103", "SNT37 0.3")):
+        # por cima das versoes anteriores
+        for ident, espera in (("SMK-37 Pro_370100", "SNT37 0.1"), ("SMK-37 Pro_370102", "SNT37 0.2"), ("SMK-37 Pro_370103", "SNT37 0.3"),
+                              ("SMK-37 Pro_370104", "SNT37 0.3.1")):
             pg = abre(ident)
             conecta(pg, espera)
-            confere(f"{ident}: titulo exato, pronto para a 0.3.1", titulo(pg) == espera and "0.3.1" in pg.text_content("#v-texto"))
+            confere(f"{ident}: titulo exato, pronto para a {meta['versao']}", titulo(pg) == espera and f"Pronto para a {meta['versao']}." in pg.text_content("#v-texto"))
             confere(f"{ident}: diz que as cenas continuam", "continuam" in pg.text_content("#v-texto"))
             pg.click("#instalar")
             pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Instalado'", timeout=120000)
-            instalado(pg, f"por cima da {espera[-3:]}")
+            instalado(pg, f"por cima da {espera[6:]}")
             pg.close()
 
         # 2. o cabo sai no meio da gravacao; retomar
@@ -179,6 +200,83 @@ def main():
             pg.goto(url)
         pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Pacote ruim'")
         confere("um byte trocado no pacote: a pagina nao conecta", pg.is_disabled("#conectar"))
+        pg.close()
+
+        # 8. a copia do aparelho: a pagina de verdade falando com app/copia.c de verdade
+        def copiavel(ident, som=False, **cfg):
+            pg = nav.new_page(viewport={"width": 1100, "height": 900}, accept_downloads=True)
+            pg.expose_function("__copia", lambda b: lib.pergunta(b))
+            pg.add_init_script("window.__cfg = " + json.dumps({"identidade": ident, "depois": meta["produto"], **cfg}))
+            pg.add_init_script(path=str(AQUI / "site_aparelho.js"))
+            pg.goto(url)
+            pg.wait_for_function("!document.getElementById('conectar').disabled")
+            f, _ = memoria(pg)
+            lib.c.lib_flash(f)
+            lib.c.lib_som(int(som))
+            conecta(pg, "SNT37" if ident != meta["produto"] else "Já instalado")
+            return pg, f
+
+        def intacto(pg, nome):
+            f, a = memoria(pg)
+            confere(f"{nome}: nada apagado nem gravado, e nenhum pedido de atualizacao",
+                    f == a and lib.c.lib_escritas() == 0 and pg.evaluate("__ap.atualizacoes + __ap.pedidos") == 0)
+
+        fora = []
+        pg, f = copiavel(meta["produto"], perde=97, torce=211)      # com mensagens perdidas e tortas pelo caminho
+        pg.on("request", lambda r: fora.append(r.url) if not r.url.startswith("blob:") else None)
+        confere("copia: sugerida antes da instalacao", pg.is_visible("#copiar") and "salve agora uma cópia" in pg.text_content("#v-texto")
+                and pg.evaluate("copiar.compareDocumentPosition(instalar) & 4") == 4)
+        confere("copia: avisa onde guardar e que nao se publica", pg.is_visible("#nota-copia") and "dois lugares e não publique" in pg.text_content("#nota-copia"))
+        pg.screenshot(path=str(SAIDA / "site_7_copia.png"))
+        with pg.expect_download(timeout=240000) as baixa:
+            pg.click("#copiar")
+        arq = SAIDA / "copia.json"
+        baixa.value.save_as(arq)
+        pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Cópia salva'")
+        pg.screenshot(path=str(SAIDA / "site_8_copia_salva.png"))
+        c = json.loads(arq.read_text(encoding="utf-8"))
+        dados = base64.b64decode(c["dados_base64"])
+        confere("copia: igual a flash, byte a byte (405504 bytes)", dados == f[0x9D000:] and len(dados) == 405504)
+        confere("copia: SHA-256 dos dados, versao, aparelho e calibracao", c["sha256"] == hashlib.sha256(dados).hexdigest() and c["snt37"] == meta["versao"]
+                and c["aparelho"] == meta["produto"] and c["calibracao_de_fabrica"] == "reconhecida")
+        confere("copia: nome legivel", re.fullmatch(r"copia-smk37pro-\d{4}-\d\d-\d\d-\d\dh\d\d-[0-9a-f]{8}\.json", baixa.value.suggested_filename) is not None, baixa.value.suggested_filename)
+        confere("copia: nada saiu do computador", not fora, str(fora))
+        intacto(pg, "copia")
+        pg.close()
+
+        pg, _ = copiavel(meta["produto"], semTrim=True)
+        with pg.expect_download(timeout=240000) as baixa:
+            pg.click("#copiar")
+        pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Cópia salva'")
+        confere("copia sem a marca da calibracao: salva e avisa", "não foi reconhecida" in pg.text_content("#v-texto"))
+        pg.close()
+
+        baixou = []
+        pg, _ = copiavel(meta["produto"], som=True)
+        pg.on("download", lambda d: baixou.append(d))
+        pg.click("#copiar")
+        pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Esperando silêncio'")
+        lib.c.lib_som(0)
+        pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Copiando' && document.getElementById('barra').value > 1")
+        pg.click("#cancelar")
+        pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Cancelada'")
+        confere("copia: espera o silencio, continua e cancela sem arquivo", not baixou and pg.is_enabled("#copiar") and pg.is_hidden("#cancelar"))
+        intacto(pg, "cancelada")
+        pg.close()
+
+        pg, _ = copiavel(meta["produto"], cortaCopia=500)
+        pg.on("download", lambda d: baixou.append(d))
+        pg.click("#copiar")
+        pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Cabo solto'", timeout=60000)
+        confere("copia: cabo solto no meio nao deixa arquivo pela metade", not baixou)
+        pg.close()
+
+        pg, _ = copiavel("SMK-37 Pro_370104")
+        confere("0.3.1: sem botao de copia, e diz quando ela e possivel", pg.is_hidden("#copiar") and "Depois de instalar" in pg.text_content("#v-texto"))
+        pg.close()
+        pg = abre("SMK-37 Pro_016")
+        conecta(pg, "Original V016")
+        confere("original: nao promete copia antes", pg.is_hidden("#copiar") and "não dá para copiar" in pg.text_content("#v-texto"))
         pg.close()
 
         # 7. celular: a pagina cabe

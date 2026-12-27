@@ -8,6 +8,7 @@
 #include "estado.c"      /* o que esta tocando, as cenas, os ajustes, e como isso e guardado */
 #include "usbmidi.c"     /* de um teclado USB, so as notas do musico */
 #include "som.c"         /* o contexto do audio: teclas, pedal, rodas, USB e o motor */
+#include "copia.c"       /* a pagina le a flash, para guardar uma copia do aparelho */
 #include "porta.c"       /* de quem e a porta USB-C: do computador ou de um teclado */
 #include "controles.c"   /* pads, botoes, knobs e faders */
 #include "tela.c"        /* as telas e as luzes */

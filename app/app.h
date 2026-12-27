@@ -8,7 +8,7 @@
 
 #define APP_NAME "SNT37"
 #ifndef APP_VERSION
-#define APP_VERSION "0.3.1"
+#define APP_VERSION "0.4"
 #endif
 #define APP_BLOCK 128u                   /* quadros por bloco de audio: 2,9 ms */
 #define APP_CANVAS_PX (240u * 40u)       /* a tela e desenhada em seis faixas de 40 linhas */
@@ -17,6 +17,8 @@
 void app_splash(void);
 #define APP_OVERLOAD
 void app_overload(void);
+#define APP_SYSEX
+int app_sysex(const uint8_t *q, uint32_t n);   /* copia.c: so leitura */
 #define FM1B_USB_HOST 1                  /* a porta USB-C pode receber um teclado USB-MIDI */
 
 /* o que fica guardado: o numero de cada objeto faz parte do formato, nao mude a ordem */

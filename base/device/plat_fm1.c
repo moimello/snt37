@@ -171,6 +171,12 @@ static void smk_trim_init(void)
     if (flash_ok)
         smk_trim_load(fm1_xip_ptr(SMK_TRIM_FLASH));
 }
+int plat_calibration(void) { return smk_trim_rec != 0; }
+#define FL_READ_OK(off, n) (FL_IN(off, n, FL_PLAIN_LO, 0x100000u) && (n) >= 1u && (n) <= 256u)
+int plat_flash_read(uint32_t off, void *dst, uint32_t n)
+{
+    return flash_ok && FL_READ_OK(off, n) ? st_read(off, dst, n) : -1;
+}
 #else
 /* LEDs: the picture is built off-line and copied one byte per column (Felucca: clearing
  * and relighting would let the 10 kHz scan catch the dark gap and flicker) */

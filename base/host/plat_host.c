@@ -519,6 +519,17 @@ int plat_data_write(uint32_t off, const void *src, uint32_t n)
     return 0;
 }
 void plat_sysex_send(const uint8_t *frame, uint32_t n) { (void)frame, (void)n; }
+static int host_calibration = 1;
+int plat_calibration(void) { return host_calibration; }
+int plat_flash_read(uint32_t off, void *dst, uint32_t n)   /* (a pattern: no such flash here) */
+{
+    uint32_t i;
+    if (off < 0x9D000u || off >= 0x100000u || n < 1u || n > 256u || n > 0x100000u - off)
+        return -1;
+    for (i = 0; i < n; i++)
+        ((uint8_t *)dst)[i] = (uint8_t)((off + i) * 31u >> 3);
+    return 0;
+}
 
 /* flash: one buffer per object, kept across a simulated reboot */
 static uint8_t store[OBJ_NOBJ][PLAT_STORE_MAX];

@@ -254,4 +254,8 @@ void app_panic(void)
 
 /* laco principal: apagar um setor cala o som por ate 0,4 s, entao so se grava depois de um tempo de silencio de verdade
  * (a cauda do reverb conta como som) */
-static int silencio_ms(uint32_t ms) { return plat_ms() - ultimo_som > ms; }
+static int silencio_ms(uint32_t ms)
+{
+    uint32_t u = ultimo_som;             /* antes do relogio: o audio pode atualiza-lo entre as duas leituras */
+    return plat_ms() - u > ms;
+}

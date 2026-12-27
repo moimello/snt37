@@ -4,7 +4,7 @@
 name = "SNT37"
 id_prefix = "FM-1_3701"        # exigido pela base; o SNT37 so sai para o SMK-37 Pro
 smk_id_prefix = "3701"         # identidade no aparelho: SMK-37 Pro_3701 + id_suffix (numero da versao)
-id_suffix = "04"               # 0.1 = 370100, 0.2 = 370102, 0.3 = 370103, 0.3.1 = 370104 (site/decide.js tem a tabela)
+id_suffix = "05"               # 0.1 = 370100, 0.2 = 370102, 0.3 = 370103, 0.3.1 = 370104, 0.4 = 370105 (site/decide.js tem a tabela)
 usb_manufacturer = "SNT37"
 usb_product = "SNT37"
 words = "words.tsv"

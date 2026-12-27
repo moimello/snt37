@@ -33,7 +33,7 @@ def arquivo_unico(meta, pacote):
     b64 = lambda b: base64.b64encode(b).decode()
     pag = (SAI / "index.html").read_text(encoding="utf-8")
     js = ""
-    for f in ("fm1ota.js", "fm1pkg.js", "decide.js"):
+    for f in ("fm1ota.js", "fm1pkg.js", "decide.js", "copia.js"):
         s = (SAI / f).read_text(encoding="utf-8")
         assert not re.search(r"^import ", s, re.M), f
         nomes = re.findall(r"^export (?:async )?(?:function|class|const) (\w+)", s, re.M)
@@ -64,7 +64,7 @@ def main():
     v = re.search(r'#define APP_VERSION "([^"]+)"', (RAIZ / "app/app.h").read_text()).group(1)
     shutil.rmtree(SAI, ignore_errors=True)
     SAI.mkdir()
-    for f in ("index.html", "instala.js", "decide.js"):
+    for f in ("index.html", "instala.js", "decide.js", "copia.js"):
         shutil.copy(SITE / f, SAI / f)
     for f in ("fm1ota.js", "fm1pkg.js"):
         shutil.copy(RAIZ / "base/web" / f, SAI / f)

@@ -199,6 +199,11 @@ enum { AUDIO_OK, AUDIO_HEAVY, AUDIO_LATE, AUDIO_WRITE, AUDIO_HELD };
 void plat_audio(plat_audio_t *a);
 void plat_audio_clear(void);
 
+/* (SNT37) the flash above the app, 0x9D000..0xFFFFF on the SMK-37 (its unencrypted part: the store, the factory calibration,
+ * the unit's own records), read as it is: 0 = ok. Up to 256 bytes, interrupts off meanwhile. There is no such write */
+int plat_flash_read(uint32_t off, void *dst, uint32_t n);
+int plat_calibration(void);            /* 1: the keys and pads use the factory calibration record; 0: the defaults */
+
 /* the second core (fm1.toml cpu2 = true; bsp/docs/SECOND-CORE.md): a worker for a part of the render, one job at a time.
  * Proven on the FM-1, not yet on an SMK-37. A failure (a misread job, a fault, one late) leaves one core until
  * power-off; so does a start that failed before. Render only, but plat_cpu2_set (app_init) and the two readouts */

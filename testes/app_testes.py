@@ -124,7 +124,7 @@ def gravador():
 TESTES = {
     "toque": roteiro("toque"), "cenas": roteiro("cenas"), "memoria": roteiro("memoria"), "migra-0.1-0.2": migra, "usb": roteiro("usb"),
     "telas": roteiro("telas"), "som": roteiro("som"), "pitch": roteiro("pitch"), "dois": roteiro("dois"),
-    "rodas": lambda: nosso("app_roda.c"), "audio": lambda: nosso("app_audio.c"), "bend": lambda: bend(),
+    "rodas": lambda: nosso("app_roda.c"), "audio": lambda: nosso("app_audio.c"), "copia": lambda: copia(), "bend": lambda: bend(),
     "host-usb": host_usb,
     "mapa-da-flash": lambda: compila_e_roda("tests/smk_flash_test.c", "smk_flash", SMK),
     "dono-da-memoria": lambda: compila_e_roda("tests/smk_owner_test.c", "smk_owner", SMK),
@@ -143,6 +143,43 @@ def nosso(f):
         return False, r.stderr[-800:]
     r = roda([exe])
     return r.returncode == 0, r.stdout[-800:]
+
+
+def pedaco(arq, comeco, fim="\n}\n"):
+    """uma funcao da base, copiada como esta"""
+    t = (BASE / arq).read_text(encoding="utf-8")
+    i = t.index(comeco)
+    return t[i:t.index(fim, i) + len(fim)]
+
+
+def copia_fontes():
+    (SAIDA / "fl_read.h").write_text(pedaco("bsp/chip/fm1_flash.h", "static RAMFN int fl_read_ram("), encoding="utf-8")
+    (SAIDA / "plat_read.h").write_text(pedaco("device/plat_fm1.c", "#define FL_READ_OK"), encoding="utf-8")
+    return ["-Wall", "-Wno-unused-function", "-Wno-unused-parameter", f"-I{SAIDA}", "-Ibase/bsp/boards/smk37", AQUI / "app_copia.c"]
+
+
+def copia():
+    """so leitura: o que copia.c chama (pelos simbolos) e o que chega ao chip de flash"""
+    f = copia_fontes()
+    r = roda(["cc", "-O2", "-fsanitize=address,undefined", "-fno-sanitize-recover", "-o", SAIDA / "app_copia", *f])
+    if r.returncode:
+        return False, r.stderr[-800:]
+    (SAIDA / "so_copia.c").write_text("""#include <stdint.h>
+#define APP_VERSION "x"
+uint32_t plat_ms(void); int plat_usb_computer(void); int plat_calibration(void); int silencio_ms(uint32_t);
+void plat_sysex_send(const uint8_t *, uint32_t); int plat_flash_read(uint32_t, void *, uint32_t);
+#include "../../app/copia.c"
+""")
+    o = SAIDA / "so_copia.o"
+    r = roda(["cc", "-Os", "-w", "-Werror=implicit-function-declaration", "-fno-stack-protector", "-c", "-o", o, SAIDA / "so_copia.c"])
+    if r.returncode:
+        return False, r.stderr[-800:]
+    pede = {l.split()[-1] for l in roda(["nm", "-u", o]).stdout.splitlines()} - {"_GLOBAL_OFFSET_TABLE_"}
+    pode = {"plat_ms", "plat_usb_computer", "plat_calibration", "silencio_ms", "plat_sysex_send", "plat_flash_read"}
+    if pede != pode:
+        return False, f"copia.c chama {sorted(pede ^ pode)}"
+    r = roda([SAIDA / "app_copia"])
+    return r.returncode == 0, (r.stdout + r.stderr)[-800:]
 
 
 def bend():
