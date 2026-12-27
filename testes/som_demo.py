@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 autores do SNT37
 """Demonstracao dos timbres: progressoes originais, uma frase com 1 a 4 camadas, ministracao e hino. So o motor, sem tratamento.
-Uso: python3 testes/som_demo.py SAIDA.mp3"""
+Uso: python3 testes/som_demo.py SAIDA.mp3 [PASTA_DE_OUTRO_MOTOR]. Com a pasta, compara as duas versoes trecho a trecho."""
 import subprocess, sys, random
 from som_comum import *
 R = random.Random(37)
@@ -77,7 +77,40 @@ def louvor():                                 # a mesma frase para 1, 2, 3 e 4 c
         t = 4 * i; n += [(t, 3.9, b, 86), (t + 2, 1.9, b + 12, 64)] + acorde(t, 1.9, ac, 74, .012) + acorde(t + 2, 1.9, ac, 68, .012) + [(t + a, 1.4, k, 94) for a, k in mel]
     return notas(hum(n, bpm)) + pedal([2, 4, 6, 8, 10, 12, 14], bpm, 15.8), 13.6
 
+def fecho(x, d=.45):
+    k = int(d * FS); x[-k:] *= np.cos(np.linspace(0, np.pi / 2, k))[:, None] ** 2; return x
+def mp3(x, saida, titulo):
+    x = x * .89 / abs(x).max(); w = Path(tempfile.mkdtemp()) / "demo.wav"; grava(x, w)
+    print("duracao %.1f s, LUFS %.1f, pico %.2f" % (len(x) / FS, lufs(x), abs(x).max()))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(w), "-codec:a", "libmp3lame", "-b:a", "256k", "-metadata", "title=" + titulo, str(saida)], check=True)
+
+# o que faltava no acorde: (nome, camadas, volumes, notas, pedal ate, fim, quando olhar)
+def baixo_no_pedal():
+    a = (55, 60, 64, 67, 72, 76, 79, 84, 88, 91, 96, 84, 72, 60)
+    return notas([(0, .3, 36, 90), (0, .3, 43, 90)] + [(.3 + .3 * i, .28, a[i % 14], 80) for i in range(18)]) + [(.05, "pedal", 0, 1), (6.4, "pedal", 0, 0)], 7.4, 4.2
+def acorde_cheio():
+    v = [(38, 45, 50, 54, 57, 62, 66, 69, 74), (41, 48, 53, 57, 60, 65, 69, 72)]
+    return notas([(2.9 * i, 2.8, k, 84) for i, ac in enumerate(v) for k in ac]), 6.8, 2.5
+def orgao_dez():
+    v = [(36, 43, 48, 52, 55, 60, 64, 67, 72, 76), (41, 48, 53, 57, 60, 65, 69, 72, 77, 81)]
+    return notas([(2.6 * i, 2.5, k, 90) for i, ac in enumerate(v) for k in ac]), 6.2, 2.2
+def compara(saida, antes):
+    """cada trecho duas vezes: o motor da pasta `antes` e o atual, com o mesmo ganho"""
+    M = [("0.3.1", abre(motor=Path(antes))), ("0.4", abre())]; partes = []; t = 0
+    for nome, ts, niv, f in [("a. baixo no pedal", (PIANO, PAD, ARCOS, SINO), (.72, .32, .21, .06), baixo_no_pedal),
+                             ("b. acorde cheio com terca", (PIANO, METAIS, ARCOS, PAD), (.35, .4, .6, .65), acorde_cheio),
+                             ("c. orgao principal, dez teclas", (ORGAO, PIANO, METAIS, ARCOS), (.7, .35, .3, .4), orgao_dez)]:
+        for v, m in M:
+            zera(m, *ts, reverb=.4)
+            for p, k in enumerate(niv): m.mt_nivel(p, k)
+            ev, d, olha = f(); x = [toca(m, [e for e in ev if e[0] < olha], olha)]; s = [soando(m, p) for p in range(4)]
+            x = fecho(np.concatenate(x + [toca(m, [(e[0] - olha, *e[1:]) for e in ev if e[0] >= olha], d - olha)]))
+            print("%d:%04.1f  %-32s %-5s aos %.1f s soam: %s" % (t // 60, t % 60, nome, v, olha, " | ".join(CURTO[k] + " " + ",".join(map(str, n)) for k, n in zip(ts, s))))
+            partes += [x, np.zeros((int(.5 * FS), 2))]; t += d + .5
+    mp3(np.concatenate(partes), saida, "SNT37 0.4: antes e depois")
+
 if __name__ == "__main__":
+    if len(sys.argv) > 2: compara(Path(sys.argv[1]), sys.argv[2]); sys.exit()
     # som_demo.py SAIDA.mp3. Um ganho so para o arquivo todo: a diferenca de volume entre 1 e 4 camadas e a do aparelho
     saida = Path(sys.argv[1]); m = abre(); P, E, A, V = PIANO, ELETRICO, ARCOS, PAD
     NIV = {PIANO: .75, ELETRICO: .45, ARCOS: .50, PAD: .60, ORGAO: .50, METAIS: .40, SINO: .40}
@@ -89,7 +122,4 @@ if __name__ == "__main__":
         for p, k in enumerate(ts): m.mt_nivel(p, NIV[k])
         ev, d = f(); x = toca(m, ev, d); k = int(.45 * FS); x[-k:] *= np.cos(np.linspace(0, np.pi / 2, k))[:, None] ** 2
         print("%d:%04.1f  %-42s LUFS %.1f  pico %.2f" % (t // 60, t % 60, nome, lufs(x), abs(x).max())); partes += [x, np.zeros((int(.25 * FS), 2))]; t += d + .25
-    x = np.concatenate(partes); x *= .89 / abs(x).max()
-    print("duracao %.1f s, LUFS %.1f, pico %.2f" % (len(x) / FS, lufs(x), abs(x).max()))
-    w = Path(tempfile.mkdtemp()) / "demo.wav"; grava(x, w)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(w), "-codec:a", "libmp3lame", "-b:a", "256k", "-metadata", "title=SNT37 0.3: quatro camadas", str(saida)], check=True)
+    mp3(np.concatenate(partes), saida, "SNT37: quatro camadas")

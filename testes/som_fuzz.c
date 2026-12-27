@@ -41,7 +41,7 @@ int main(int argc, char **argv)
         if (r & 1) mt_dupla(roda, espera);
         for (i = 0; i < 3000; i++) {
             int o = (int)ac(2), n = 36 + (int)ac(61), q, k, f = 1 + (int)ac(300);
-            switch (ac(25)) {
+            switch (ac(29)) {
             case 0: case 1: mt_parte((int)ac(4), (int)ac(9) - 1); break;
             case 2: mt_oitava((int)ac(4), (int)ac(5) - 2); break;
             case 3: mt_tom((int)ac(13) - 6); break;
@@ -54,6 +54,10 @@ int main(int argc, char **argv)
             case 11: mt_mod((float)ac(101) / 100.0f); break;
             case 13: if (!ac(20)) mt_alivia(); break;
             case 12: if (!ac(40)) { mt_silencio(); } break;
+            case 25: mt_ataque((int)ac(4), (float)ac(101) / 100.0f); break;
+            case 26: mt_solta((int)ac(4), (float)ac(101) / 100.0f); break;
+            case 27: mt_origem((int)ac(4), 1 + (int)ac(3)); break;
+            case 28: mt_curva((int)ac(4), (int)ac(MT_CURVAS)); break;
             default:
                 if (presa[o][n] && ac(3)) { mt_nota(o, n, 0); presa[o][n] = 0; }
                 else { mt_nota(o, n, 1 + (int)ac(127)); presa[o][n] = 1; }
@@ -63,7 +67,7 @@ int main(int argc, char **argv)
         }
         for (i = 0; i < 256; i++) mt_nota(i >> 7, i & 127, 0);
         mt_pedal(0, 0); mt_pedal(1, 0);
-        for (i = 0; i < 12 * 44100 / 512; i++) mt_render(b, 512);
+        for (i = 0; i < 60 * 44100 / 512; i++) mt_render(b, 512);        /* a soltura vai ate oito vezes a do timbre */
         for (i = 0; i < 1024; i++) if (abs(b[i]) > resto) resto = abs(b[i]);
         if (mt_vozes() || resto > 900 || pico > 7500000) { ruins++; printf("rodada %d: vozes %d resto %d pico %.3f\n", r, mt_vozes(), resto, pico / 8388607.0); }
         (void)pior;

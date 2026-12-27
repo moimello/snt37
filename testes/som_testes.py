@@ -309,9 +309,9 @@ ok("dois nucleos", max(db(abs(v - um).max()) for v in r2) < -100 and (r2[0] == r
 d = Path(tempfile.mkdtemp())
 subprocess.run(["gcc", "-std=gnu99", "-g", "-O1", "-fsanitize=address,undefined,float-divide-by-zero,float-cast-overflow", "-fno-sanitize-recover=all",
                 str(RAIZ / "testes/som_fuzz.c"), str(RAIZ / "motor/motor.c"), "-o", str(d / "f")], check=True)
-r = subprocess.run([str(d / "f"), "60", str(RAIZ / "motor/banco.bin")], capture_output=True, text=True); ok("fuzz (ASan/UBSan)", r.returncode == 0, (r.stdout + r.stderr).strip()[-400:])
+r = subprocess.run([str(d / "f"), "60", str(RAIZ / "motor/banco.bin")], capture_output=True, text=True, timeout=540); ok("fuzz (ASan/UBSan)", r.returncode == 0, (r.stdout + r.stderr).strip()[-400:])
 subprocess.run(["gcc", "-O2", "-ffp-contract=off", "-DMT_CONTA", str(RAIZ / "testes/som_trava.c"), str(RAIZ / "motor/motor.c"), "-o", str(d / "t"), "-lm"], check=True)
 r = subprocess.run([str(d / "t"), str(RAIZ / "motor/banco.bin"), "60"], capture_output=True, text=True); ok("trava do reverb e subnormais", r.returncode == 0, r.stdout.strip()[-400:])
 subprocess.run(["gcc", "-std=gnu99", "-g", "-O1", "-fsanitize=thread", "-DMT_FIOS", "-pthread", str(RAIZ / "testes/som_fuzz.c"), str(RAIZ / "motor/motor.c"), "-o", str(d / "h")], check=True)
-r = subprocess.run([str(d / "h"), "12", str(RAIZ / "motor/banco.bin")], capture_output=True, text=True); ok("dois fios de verdade (TSan)", r.returncode == 0, (r.stdout + r.stderr).strip()[-600:])
+r = subprocess.run([str(d / "h"), "12", str(RAIZ / "motor/banco.bin")], capture_output=True, text=True, timeout=540); ok("dois fios de verdade (TSan)", r.returncode == 0, (r.stdout + r.stderr).strip()[-600:])
 print("\n%d falhas %s" % (len(ruins), ruins)); sys.exit(bool(ruins))

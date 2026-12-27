@@ -30,37 +30,55 @@ camada. Com uma ou duas camadas o som é o da 0.2. Com três ou quatro, as notas
 Piano, órgão e metais não mudam. Trocar timbre ou cena com teclas presas mantém o som antigo: há 12 canais (67 KB de RAM), quatro para as
 camadas, quatro para timbres trocados e quatro para os que estão saindo.
 
+### Ajustes por camada
+
+| Função | Efeito, para notas novas | Neutro |
+| --- | --- | --- |
+| `mt_ataque(p, 0..1)`, `mt_solta(p, 0..1)` | ataque e soltura de 1/8 a 8 vezes os do timbre | 0,5 |
+| `mt_origem(p, ...)` | a camada toca só com as teclas do aparelho, só com o USB, ou com os dois | os dois |
+| `mt_curva(p, ...)` | força igual, leve, pesada ou fixa (100) | igual |
+
+Camada com volume zero não cria voz nem gasta processador. Subir o volume vale para as notas seguintes; as que já soam andam em rampa.
+
 ## Vozes e custo
 
-O governador mantém o custo estimado em até 4.000 ciclos por amostra. Quando falta, saem nesta ordem: notas já soltas; restos quase
-mudos do pedal; o meio dos acordes velhos no pedal e depois do acorde presente, nas camadas que sustentam; o pedal de piano, elétrico e
-sino; o meio do acorde destes. A nota mais grave e a mais aguda de cada camada ficam sempre.
+O motor mantém o custo estimado em até 4.000 ciclos por amostra. Quando falta, saem nesta ordem:
+
+1. notas já soltas;
+2. notas de uma cena que já foi trocada;
+3. restos quase mudos do pedal e notas do pedal que o acorde na mão não tem, primeiro nas outras camadas;
+4. oitavas dobradas das outras camadas; entre elas, antes as que sustentam e as de volume menor;
+5. oitavas dobradas da camada principal (a primeira ligada);
+6. notas únicas do acorde, a quinta antes; a terça e a sétima por último.
+
+Não saem: a nota mais aguda de cada camada, as duas últimas vozes dela e o baixo da principal, preso ou no pedal, até o pedal subir ou
+entrar outro baixo na mesma região.
 
 | Quatro camadas, um núcleo | Notas inteiras nas quatro |
 | --- | --- |
-| piano + elétrico + arcos + pad | 6 |
-| piano + metais + arcos + pad; piano + sino + arcos + pad | 5 |
+| piano + elétrico + arcos + pad | 5 a 6 |
+| piano + metais + arcos + pad | 5 |
+| piano + sino + arcos + pad | 4 a 5 |
 | órgão + piano + metais + arcos | 4 |
+
+Limite conhecido: com dez teclas e quatro notas diferentes, a principal pode ficar com sete ou oito, sem oitavas repetidas do meio, para que
+cada camada guarde o acorde completo.
 
 ### O ataque
 
-Começar uma voz custa muito mais que mantê-la. Na 0.3 inicial, todas as vozes de um acorde nasciam no mesmo bloco de 2,9 ms, e o governador
-não contava isso. **Medido no aparelho**, quatro camadas: 5 notas juntas, pico de 104 %; 8 notas, 125 %, com falhas no som. O modelo de
-`testes/som_ataque.py` dá 102 % e 126 % para esses dois casos.
+Começar uma voz custa muito mais que mantê-la. `mt_nota` só anota, e nascem até 14 vozes por bloco de 2,9 ms, a camada principal antes.
+Quem precisa tirar outra voz conta por duas. Numa rajada sem fim são seis por bloco. O que não couber em 5,8 ms não entra atrasado (na
+principal, 11,6 ms). Uma nota solta antes de nascer ainda soa pelo tempo em que ficou presa. O solo segue a mesma fila, na frente.
 
-Agora `mt_nota` só anota, e nascem até 14 vozes por bloco: primeiro as da camada principal (a primeira ligada), depois as outras, com a
-nota mais grave e a mais aguda antes do meio. Num acorde de dez notas em quatro camadas, a principal não espera e a última das outras
-espera 2,9 ms. Numa rajada sem fim são oito por bloco, e o que não couber em 5,8 ms não entra atrasado (na principal, 11,6 ms). Uma nota
-solta antes de nascer ainda soa pelo tempo em que ficou presa. Se o app avisa que um bloco quase estourou e nele nasceram vozes, o motor
-espalha mais os ataques em vez de cortar notas.
+`testes/som_ataque.py` estima o pior bloco sem usar o tempo nem as instruções do computador: quantas vezes cada linha do motor roda, vezes os
+ciclos que o clang da JieLi gera para ela, com a tabela de [pi32v2-isa](https://github.com/jvitkauskas/pi32v2-isa) (J. Vitkauskas, só
+consulta). Um único fator (0,42) foi ajustado com as duas medidas da 0.3.
 
-| Pior bloco, estimado | Antes | Agora |
+| Pior bloco, quatro camadas | Medido no aparelho | Estimado |
 | --- | --- | --- |
-| acorde de 5, 8 ou 10 notas x 4, com o pedal cheio | 104 a 167 % | 61 a 75 % |
-| rajada de 3 a 8 teclas por bloco e 37 de uma vez, com o outro teclado | 250 a 335 % | 73 a 79 % |
-
-A versão nova ainda não foi medida no aparelho. A estimativa soma os ciclos do código que o clang da JieLi gera, com a tabela de tempos
-de [pi32v2-isa](https://github.com/jvitkauskas/pi32v2-isa) (J. Vitkauskas, só consulta).
+| 0.3, 5 notas / 8 notas | 104 % / 125 % | 103 % / 125 % |
+| 0.3.1, uso pesado | 79 % | até 82 % nos acordes, 95 % na rajada sintética |
+| 0.4 | ainda não | até 85 % |
 
 O trabalho se divide em duas metades independentes (`mt_dupla`), para o segundo núcleo do chip. O som é o mesmo com um ou dois (diferença
 de -138 dB, a ordem das somas). A divisão foi testada com dois fios no computador; no aparelho, não.
@@ -68,10 +86,11 @@ de -138 dB, a ordem das somas). A divisão foi testada com dois fios no computad
 ## Testes
 
     python3 testes/som_testes.py                  alcance, afinação, volume, pico, origens, trocas, estalos, movimento, fuzz
+    python3 testes/som_falta.py [--motor PASTA]   o que some quando falta processador: baixo, harmonia, principal, cena velha
     python3 testes/som_custo.py [TOOLCHAIN]       (ou JIELI_TOOLCHAIN) custo, tamanho e avisos com o compilador da JieLi
-    python3 testes/som_ataque.py                  o pior bloco no ataque, teto de 85 % (pede o compilador da JieLi e o valgrind)
+    python3 testes/som_ataque.py                  o pior bloco no ataque, teto de 85 % (pede o compilador da JieLi e o gcov)
     python3 testes/som_calibra.py [--grava]       iguala o volume dos timbres
-    python3 testes/som_demo.py demo.mp3           demonstração: de uma a quatro camadas
+    python3 testes/som_demo.py demo.mp3           demonstração; com a pasta de outro motor, compara os dois
 
 ## Banco
 
