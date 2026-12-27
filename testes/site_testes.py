@@ -78,10 +78,6 @@ def main():
             pg.click("#conectar")
             pg.wait_for_function("t => document.getElementById('v-titulo').textContent.startsWith(t)", arg=espera, timeout=30000)
 
-        def aceita(pg):
-            for c in pg.query_selector_all("#cuidados input"):
-                c.check()
-
         def memoria(pg):
             """o que ficou na flash do aparelho falso contra o pacote, byte a byte"""
             f = base64.b64decode(pg.evaluate("btoa(Array.from({length: 256}, (_, i) => String.fromCharCode(...__ap.flash.subarray(i * 4096, i * 4096 + 4096))).join(''))"))
@@ -101,8 +97,7 @@ def main():
         pg = abre("SMK-37 Pro_016")
         pg.screenshot(path=str(SAIDA / "site_1_inicio.png"), full_page=True)
         conecta(pg, "Original V016")
-        confere("sem os cuidados marcados, nao instala", pg.is_disabled("#instalar"))
-        aceita(pg)
+        confere("procurar nao grava nada: so o botao do aviso instala", pg.evaluate("__ap.atualizacoes + __ap.pedidos") == 0 and "Li o aviso" in pg.text_content("#instalar"))
         pg.screenshot(path=str(SAIDA / "site_2_conectado.png"))
         pg.click("#instalar")
         pg.wait_for_function("/^[5-9]\\d%/.test(document.getElementById('v-titulo').textContent)", timeout=120000)
@@ -121,7 +116,6 @@ def main():
             conecta(pg, espera)
             confere(f"{ident}: titulo exato, pronto para a 0.3.1", titulo(pg) == espera and "0.3.1" in pg.text_content("#v-texto"))
             confere(f"{ident}: diz que as cenas continuam", "continuam" in pg.text_content("#v-texto"))
-            aceita(pg)
             pg.click("#instalar")
             pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Instalado'", timeout=120000)
             instalado(pg, f"por cima da {espera[-3:]}")
@@ -130,7 +124,6 @@ def main():
         # 2. o cabo sai no meio da gravacao; retomar
         pg = abre("SMK-37 Pro_016", cortaNo=1700)
         conecta(pg, "Original V016")
-        aceita(pg)
         pg.click("#instalar")
         pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Cabo solto'", timeout=120000)
         pg.screenshot(path=str(SAIDA / "site_5_cabo_solto.png"))
@@ -138,7 +131,7 @@ def main():
         confere("cabo solto: parou no meio da gravacao", f[0x4000:0x5000] == fb[0x4000:0x5000] and f[0x9C000:0x9D000] != fb[0x9C000:0x9D000])
         pg.evaluate("__religa()")
         conecta(pg, "Atualização pela metade")
-        confere("retomar nao pede os cuidados de novo", pg.is_enabled("#instalar") and pg.text_content("#instalar") == "Retomar")
+        confere("depois do corte, o botao vira Retomar", pg.is_enabled("#instalar") and pg.text_content("#instalar") == "Retomar")
         pg.click("#instalar")
         pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Instalado'", timeout=120000)
         instalado(pg, "retomado")
@@ -147,7 +140,6 @@ def main():
         # 3. o cabo sai na primeira parte: nada foi gravado na area do app
         pg = abre("SMK-37 Pro_016", cortaNo=8)
         conecta(pg, "Original V016")
-        aceita(pg)
         pg.click("#instalar")
         pg.wait_for_function("document.getElementById('v-titulo').textContent === 'Cabo solto'", timeout=60000)
         f, a = memoria(pg)
@@ -159,7 +151,6 @@ def main():
                               ("SMK-37 Pro_011", "Firmware antigo"), ("ota-FM-1_900", "Outro modelo"), ("ota-SMK-37 Elite_900", "Outro modelo")):
             pg = abre(ident)
             conecta(pg, espera)
-            aceita(pg)
             confere(f"{ident}: recusado, sem comando de atualizacao", pg.is_hidden("#instalar") and pg.evaluate("__ap.atualizacoes + __ap.pedidos") == 0)
             pg.close()
 

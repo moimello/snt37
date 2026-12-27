@@ -21,7 +21,6 @@ from pathlib import Path
 SITE = Path(__file__).resolve().parent
 RAIZ = SITE.parent
 SAI = SITE / "publicar"
-FONTES = ("BarlowSemiCondensed-Medium.ttf", "BarlowSemiCondensed-Bold.ttf", "Barlow-OFL.txt")
 
 
 def identidade(b):
@@ -30,12 +29,9 @@ def identidade(b):
 
 
 def arquivo_unico(meta, pacote):
-    """junta letras, modulos e pacote no html; cada modulo vira uma funcao, para os nomes de um nao baterem nos do outro"""
+    """junta modulos e pacote no html; cada modulo vira uma funcao, para os nomes de um nao baterem nos do outro"""
     b64 = lambda b: base64.b64encode(b).decode()
     pag = (SAI / "index.html").read_text(encoding="utf-8")
-    for f in FONTES[:2]:
-        assert f"url({f})" in pag
-        pag = pag.replace(f"url({f})", f"url(data:font/ttf;base64,{b64((SAI / f).read_bytes())})")
     js = ""
     for f in ("fm1ota.js", "fm1pkg.js", "decide.js"):
         s = (SAI / f).read_text(encoding="utf-8")
@@ -72,8 +68,6 @@ def main():
         shutil.copy(SITE / f, SAI / f)
     for f in ("fm1ota.js", "fm1pkg.js"):
         shutil.copy(RAIZ / "base/web" / f, SAI / f)
-    for f in FONTES:
-        shutil.copy(RAIZ / "base/assets/fonts" / f, SAI / f)
     nome = f"snt37-{v}.fwsc"
     (SAI / nome).write_bytes(b)
     meta = {"versao": v, "produto": prod, "arquivo": nome, "sha256": hashlib.sha256(b).hexdigest()}

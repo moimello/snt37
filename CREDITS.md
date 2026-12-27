@@ -3,6 +3,9 @@
 O app, o motor, as telas, a página e os testes do SNT37 foram escritos para este projeto: **GPL-3.0-only**,
 Copyright (C) 2026 autores do SNT37 (`LICENSE`).
 
+Toda essa programação foi feita pelo **Claude**, a inteligência artificial da Anthropic, a partir dos pedidos e dos testes no
+aparelho feitos pelo dono do projeto. A Anthropic não participa do projeto nem o endossa.
+
 ## Plataforma (MPL-2.0, `base/`)
 
 | Parte | De quem | Onde |

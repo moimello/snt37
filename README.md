@@ -40,6 +40,14 @@ computador, sem internet. Para voltar, use o firmware original e o M-UPGRADE da 
 
 [docs/BUILD.md](docs/BUILD.md).
 
+## Aviso
+
+Este é um código público: pode ser usado, estudado e modificado, dentro da licença GPL-3.0. **Instale por sua conta e risco.** Não
+nos responsabilizamos por nenhum dano ao aparelho.
+
+Toda a programação do SNT37 foi feita pelo Claude, a inteligência artificial da Anthropic, sobre a plataforma aberta creditada
+abaixo.
+
 ## Licença e origem
 
 O app, o motor, as telas e a página são GPL-3.0-only, escritos do zero. A plataforma é a fm1-base, de Charles Vestal, sobre
